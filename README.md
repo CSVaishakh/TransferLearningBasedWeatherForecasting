@@ -63,7 +63,7 @@ An IEEE-format paper on the project (draft) is in [paper/](paper/): **[paper/pap
 
 ## Team
 
-C S Vaishakh (SJC23AD025) · Elisha Anto (SJC23AD032) · Jeffin James (SJC23AD037) · Rahul Sarang (SJC23AD061)
+C S Vaishakh (SJC23AD025) · Elisha Anto (SJC23AD032) · Jeffin James Mathew (SJC23AD037) · Rahul Sarang (SJC23AD061)
 
 Guide: Ms. Neethu Tom, Assistant Professor, Department of Artificial Intelligence and Data Science, SJCET Palai.
 

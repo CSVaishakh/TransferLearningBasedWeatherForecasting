@@ -8,7 +8,7 @@ const STEPS = [
   { t: 'Forecast', d: 'Max/min temperature and rain at SJCET up to 6 days ahead: scored on 2015–2016, and live from the latest data' },
 ]
 
-const TEAM = ['C S Vaishakh (SJC23AD025)', 'Elisha Anto (SJC23AD032)', 'Jeffin James (SJC23AD037)', 'Rahul Sarang (SJC23AD061)']
+const TEAM = ['C S Vaishakh (SJC23AD025)', 'Elisha Anto (SJC23AD032)', 'Jeffin James Mathew (SJC23AD037)', 'Rahul Sarang (SJC23AD061)']
 
 export default function About() {
   return (

@@ -16,6 +16,6 @@ while IFS='|' read -r NAME REG FILE; do
 done <<'LIST'
 C S Vaishakh|SJC23AD025|CS_Vaishakh
 Elisha Anto|SJC23AD032|Elisha_Anto
-Jeffin James|SJC23AD037|Jeffin_James
+Jeffin James Mathew|SJC23AD037|Jeffin_James_Mathew
 Rahul Sarang|SJC23AD061|Rahul_Sarang
 LIST

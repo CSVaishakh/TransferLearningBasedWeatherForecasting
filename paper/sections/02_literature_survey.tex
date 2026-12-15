@@ -5,8 +5,8 @@
 Hawkins \emph{et al.}~\cite{hawkins2023} transcribed early twentieth-century
 surface-pressure readings and assimilated them into the 20th Century
 Reanalysis; with the rescued data, the 1903 windstorm over Britain and Ireland
-emerges as one of the most severe on record for the region, which changes the
-assessed windstorm risk. Their work establishes the scientific value of paper
+ranks among the four strongest over land in England and Wales, which suggests that
+windstorm risk estimated from modern data alone may need revision. Their work establishes the scientific value of paper
 records but relies on volunteer transcription rather than an automated
 pipeline.
 
@@ -15,9 +15,10 @@ Middleton~\cite{singh2026tsr} train a CascadeTabNet~\cite{prasad2020cascadetabne
 structure recogniser semi-supervised on historical logbooks, and in companion
 work~\cite{singh2025ocr} read the cells with a context-aware TrOCR whose output
 is corrected by a ByT5 model, reaching a character error rate of about 0.035
-after training on several hundred thousand annotated cells. TabStruct-Net
-V2~\cite{raja2025pixels} reconstructs spanning and irregular cells with a
-vision transformer and a split-and-merge stage. These systems depend on large
+on a dataset of about 594,000 annotated cells. TabStruct-Net
+V2~\cite{raja2025pixels} first decomposes a table image into cells and then
+associates them, assigning row and column spans, with a split-and-merge strategy
+for dense tables. Systems of this kind depend on large
 labelled corpora such as PubTables-1M~\cite{smock2022pubtables} and on GPU
 training; recognisers such as TrOCR~\cite{li2023trocr} are trained on text
 lines rather than isolated handwritten numerals in ruled cells. The present work
@@ -29,7 +30,8 @@ a labelled set for future OCR.
 Pangu-Weather~\cite{bi2023pangu} trains a three-dimensional Earth-specific
 transformer on 39 years of ERA5 and outperforms the ECMWF high-resolution
 forecast on deterministic scores. GraphCast~\cite{lam2023graphcast} uses an
-encode--process--decode GNN on a multi-mesh and achieves comparable skill, and
+encode--process--decode GNN on a multi-mesh and outperforms
+the same forecast on 90\% of 1,380 verification targets, and
 FuXi~\cite{chen2023fuxi} cascades three models for successive five-day windows
 to reach 15-day skill comparable to the ECMWF ensemble mean. All three are
 trained on global reanalysis at great computational cost and produce gridded
@@ -39,7 +41,7 @@ rather than station forecasts.
 
 Pal and Dutta~\cite{pal2024transfer} survey transfer learning in weather
 prediction and identify data scarcity and distribution mismatch between source
-and target as the problems it addresses best. The closest work to the present
+and target as problems it can address. The closest work to the present
 one is Bris~\cite{nipen2026bris}, a GNN on a stretched grid that is pretrained on
 43 years of global ERA5 and refined on 3.3 years of 2.5-km Nordic analyses, and
 outperforms the operational regional ensemble for 2-m temperature. Bris
