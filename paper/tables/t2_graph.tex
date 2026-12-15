@@ -1,0 +1,22 @@
+% T2 --- graph composition
+\begin{table}[tb]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrl@{}}
+\toprule
+Node group & Count & Role \\
+\midrule
+Reanalysis, India 1\degree & 962 & Coarse context (loss weight 0.1 in stage 2) \\
+Reanalysis, Kerala 0.5\degree & 99 & Fine grid around the target \\
+Reanalysis point at SJCET & 1 & Reanalysis value at the campus \\
+NOAA GSOD stations & 6 & Observations (loss weight 2 in stage 2) \\
+SJCET register & 1 & Hidden in stages 1--2; only loss node in stage 3 \\
+\midrule
+Total & 1{,}069 & $k=8$ neighbours, symmetrised; 8{,}884 edges \\
+\bottomrule
+\end{tabular}
+\vspace{1mm}
+\caption{Composition of the weather graph}
+\label{tab:t2}
+\end{table}

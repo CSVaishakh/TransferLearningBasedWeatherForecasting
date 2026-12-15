@@ -1,0 +1,26 @@
+% T3 --- stages and training settings
+\begin{table}[tb]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lp{5.3cm}@{}}
+\toprule
+Setting & Value \\
+\midrule
+Stage 1 & Reanalysis nodes; loss on all reanalysis nodes; 4 epochs, lr $10^{-3}$ \\
+Stage 2 & + stations; loss on Kerala grid ($\times$1), stations ($\times$2), India grid ($\times$0.1); 4 epochs, lr $3{\times}10^{-4}$ \\
+Stage 3 & + SJCET, fraction $\phi$ of its training months; loss on SJCET, 4-hop subgraph; up to 25 epochs, lr $10^{-4}$ ($10^{-3}$ from scratch) \\
+\midrule
+Window / horizon & 7 input days / 6 lead days \\
+Hidden, layers, heads, dropout & 128, 4, 4, 0.1 (about 0.4\,M parameters) \\
+Optimiser & AdamW, weight decay $10^{-4}$, gradient clipping 1.0, one-cycle schedule with 10\% warm-up \\
+Batch & 16 random days, up to 150 batches per epoch \\
+Early stopping & Patience 4 on validation loss; best checkpoint kept \\
+Splits & Train 1990--2013, validation 2014, test 2015--2016 \\
+Ablation & $\phi\in\{10,25,50,100\%\}$; seeds 0--2 at every fraction \\
+\bottomrule
+\end{tabular}
+\vspace{1mm}
+\caption{Transfer stages and training settings}
+\label{tab:t3}
+\end{table}

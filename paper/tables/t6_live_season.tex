@@ -1,0 +1,30 @@
+% T6 --- live-like test and seasonal breakdown
+\begin{table}[tb]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+SJCET inputs hidden & Tmax d1 & Tmax d6 & Tmin d1 & Tmin d6 \\
+\midrule
+GNN 1$\to$3 & \textbf{2.15} (1.47) & 2.35 (1.66) & \textbf{1.33} (1.30) & \textbf{1.31} (1.37) \\
+GNN 1$\to$2$\to$3 & 2.39 (1.52) & 2.56 (1.76) & 1.48 (1.38) & 1.41 (1.41) \\
+GNN from scratch & 2.48 (2.37) & \textbf{2.26} (2.22) & 1.94 (1.93) & 1.91 (1.74) \\
+\bottomrule
+\end{tabular}
+
+\vspace{1mm}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Day 1, GNN 1$\to$2$\to$3 & Jan--Feb & Mar--May & Jun--Sep & Oct--Dec \\
+\midrule
+Tmax (\degree C) & 1.79 & 1.59 & 1.35 & 1.46 \\
+Tmin (\degree C) & 1.98 & 1.41 & 1.04 & 1.24 \\
+Rain (mm) & 4.0 & 30.5 & 15.8 & 18.8 \\
+\bottomrule
+\end{tabular}
+\vspace{1mm}
+\caption{Top: RMSE (\degree C) with SJCET's own inputs hidden, as in a live
+forecast (all-input score in parentheses). Bottom: day-1 RMSE by season. Mean over three seeds}
+\label{tab:t6}
+\end{table}

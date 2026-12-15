@@ -1,0 +1,59 @@
+\section{Introduction}\label{sec:introduction}
+
+Kerala receives two monsoons, and the Western Ghats produce sharp differences
+in temperature and rainfall over a few tens of kilometres, so a forecast issued
+for a district or a grid cell can be poor for a particular site. Many such
+sites already hold the record a local forecast would need. At St.~Joseph's
+College of Engineering and Technology (SJCET), Palai, staff have read the
+campus weather station every working morning at about 08:30 for close to twenty
+years and written the dry- and wet-bulb temperatures, the maximum and minimum
+temperatures and the rainfall into a paper register. On paper, however, the
+record can be neither analysed nor used to train a model, and rescuing even a
+modest number of paper observations is known to change what is understood about
+past weather~\cite{hawkins2023}.
+
+Digitizing the register does not by itself make a forecast possible. The clean
+scans cover July~2010 to December~2016 and, because the station is read on
+working days only, yield 1{,}549 observed days. Data-driven models such as
+Pangu-Weather~\cite{bi2023pangu}, GraphCast~\cite{lam2023graphcast} and
+FuXi~\cite{chen2023fuxi} now rival operational numerical weather prediction, but
+they learn from decades of dense, gridded global reanalysis; a network trained
+on a few years of one station's readings would simply memorise them. Regional
+reanalysis and station archives, conversely, cover India daily for decades but
+describe grid-cell averages or other places rather than the campus.
+
+Transfer learning connects the two by reusing what a model learns on a
+data-rich source task to improve a related, data-poor target
+task~\cite{pal2024transfer}. Nipen \emph{et al.}~\cite{nipen2026bris} showed
+that a graph neural network (GNN) pretrained on global reanalysis and refined on
+only 3.3 years of regional analyses outperforms an operational regional
+forecast. This work carries the idea one level further down, from a region to a
+single station: the model learns the weather from abundant regional data and
+uses the small, carefully digitized local record only to adapt to the site. The
+research question is quantitative: \emph{how much of the scarce local record
+does a pretrained model need, and where does pretraining stop helping?}
+
+The contributions of this paper are as follows.
+\begin{itemize}
+  \item A validated digital register: 78 months of a handwritten station record,
+  transcribed cell by cell, checked against physical constraints and reconciled
+  against the observers' own monthly rainfall totals, with every value
+  traceable to its page and flagged rather than deleted.
+  \item A three-stage transfer-learning procedure, region $\to$ reference
+  stations $\to$ target station, on a single heterogeneous graph in which the
+  target station is an ordinary node that is hidden in the first two stages and
+  revealed in the third.
+  \item A data-efficiency study over three training strategies, four fractions
+  of local data and three seeds, scored against persistence, climatology,
+  XGBoost and a network trained from scratch on matched test days, with paired
+  significance tests, a check against the register's stuck thermometer, and the
+  negative results.
+  \item An end-to-end, file-based system, from register page to a live six-day
+  forecast served through a web application, built entirely on free data and a
+  CPU.
+\end{itemize}
+
+Section~\ref{sec:literature} reviews related work, Section~\ref{sec:methodology}
+describes the digitization and the model, Section~\ref{sec:results} reports the
+results, and Section~\ref{sec:conclusion} concludes. Fig.~\ref{fig:f1} gives an
+overview of the system.

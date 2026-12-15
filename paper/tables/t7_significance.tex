@@ -1,0 +1,29 @@
+% T7 --- paired significance tests. Source: model/outputs/analysis.json (analysis.py)
+\begin{table}[tb]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+& \multicolumn{2}{c}{Tmax} & \multicolumn{2}{c}{Tmin} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Comparison (A $-$ B) & Day 1 & Day 6 & Day 1 & Day 6 \\
+\midrule
+1$\to$2$\to$3 $-$ scratch & $\mathbf{-0.88}$ & $\mathbf{-0.48}$ & $\mathbf{-0.58}$ & $\mathbf{-0.34}$ \\
+1$\to$3 $-$ scratch & $\mathbf{-0.94}$ & $\mathbf{-0.58}$ & $\mathbf{-0.67}$ & $\mathbf{-0.39}$ \\
+1$\to$2$\to$3 $-$ 1$\to$3 & $\mathbf{+0.06}$ & $\mathbf{+0.10}$ & $\mathbf{+0.09}$ & $\mathbf{+0.04}$ \\
+1$\to$3 $-$ XGBoost & $-0.01$ & $-0.00$ & $\mathbf{+0.27}$ & $+0.12$ \\
+1$\to$2$\to$3 $-$ XGBoost & $+0.05$ & $+0.10$ & $\mathbf{+0.36}$ & $+0.16$ \\
+1$\to$3 $-$ climatology & $\mathbf{-0.46}$ & $\mathbf{-0.23}$ & $+0.07$ & $+0.14$ \\
+1$\to$2$\to$3 $-$ climatology & $\mathbf{-0.40}$ & $-0.13$ & $+0.16$ & $+0.19$ \\
+1$\to$3 $-$ persistence$^{\dagger}$ & $\mathbf{+0.31}$ & $-0.11$ & $\mathbf{+0.45}$ & $+0.12$ \\
+1$\to$2$\to$3 $-$ persistence$^{\dagger}$ & $\mathbf{+0.34}$ & $-0.03$ & $\mathbf{+0.55}$ & $+0.19$ \\
+\bottomrule
+\end{tabular}
+\vspace{1mm}
+\caption{Difference in RMSE (\degree C) between two models on the same test
+days, with the per-day squared error averaged over three seeds. Negative: A is
+more accurate. Bold: the 95\% moving-block bootstrap interval excludes zero.
+$^{\dagger}$On common days.}
+\label{tab:t7}
+\end{table}

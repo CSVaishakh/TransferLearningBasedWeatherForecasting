@@ -1,0 +1,48 @@
+\section{Literature Survey}\label{sec:literature}
+
+\subsection{Rescue of Historical Weather Records}
+
+Hawkins \emph{et al.}~\cite{hawkins2023} transcribed early twentieth-century
+surface-pressure readings and assimilated them into the 20th Century
+Reanalysis; with the rescued data, the 1903 windstorm over Britain and Ireland
+emerges as one of the most severe on record for the region, which changes the
+assessed windstorm risk. Their work establishes the scientific value of paper
+records but relies on volunteer transcription rather than an automated
+pipeline.
+
+Automated rescue treats a register page as a table. Singh and
+Middleton~\cite{singh2026tsr} train a CascadeTabNet~\cite{prasad2020cascadetabnet}
+structure recogniser semi-supervised on historical logbooks, and in companion
+work~\cite{singh2025ocr} read the cells with a context-aware TrOCR whose output
+is corrected by a ByT5 model, reaching a character error rate of about 0.035
+after training on several hundred thousand annotated cells. TabStruct-Net
+V2~\cite{raja2025pixels} reconstructs spanning and irregular cells with a
+vision transformer and a split-and-merge stage. These systems depend on large
+labelled corpora such as PubTables-1M~\cite{smock2022pubtables} and on GPU
+training; recognisers such as TrOCR~\cite{li2023trocr} are trained on text
+lines rather than isolated handwritten numerals in ruled cells. The present work
+therefore transcribes manually with automatic checks, and treats the result as
+a labelled set for future OCR.
+
+\subsection{Data-Driven Weather Forecasting}
+
+Pangu-Weather~\cite{bi2023pangu} trains a three-dimensional Earth-specific
+transformer on 39 years of ERA5 and outperforms the ECMWF high-resolution
+forecast on deterministic scores. GraphCast~\cite{lam2023graphcast} uses an
+encode--process--decode GNN on a multi-mesh and achieves comparable skill, and
+FuXi~\cite{chen2023fuxi} cascades three models for successive five-day windows
+to reach 15-day skill comparable to the ECMWF ensemble mean. All three are
+trained on global reanalysis at great computational cost and produce gridded
+rather than station forecasts.
+
+\subsection{Transfer Learning for Weather}
+
+Pal and Dutta~\cite{pal2024transfer} survey transfer learning in weather
+prediction and identify data scarcity and distribution mismatch between source
+and target as the problems it addresses best. The closest work to the present
+one is Bris~\cite{nipen2026bris}, a GNN on a stretched grid that is pretrained on
+43 years of global ERA5 and refined on 3.3 years of 2.5-km Nordic analyses, and
+outperforms the operational regional ensemble for 2-m temperature. Bris
+transfers from the globe to a region; this work transfers from a region to a
+single station whose record is shorter, sparser and noisier than any analysis.
+Table~\ref{tab:t1} summarises the positioning.
