@@ -28,7 +28,7 @@ const RUNS: Record<string, string> = {
   's123c_f1.0_s0': 'GNN, Region → Stations → SJCET + SJCET climatology',
   'scratchc_f1.0_s0': 'GNN, SJCET only + SJCET climatology',
 }
-const pretty = (n: string) => n.replace('(local only)', '(SJCET only)').replace(/^\w/, (c) => c.toUpperCase())
+const pretty = (n: string) => n.replace('persistence_last', 'persistence (last reading, up to 7 days old)').replace('xgboost', 'XGBoost').replace('(local only)', '(SJCET only)').replace(/^\w/, (c) => c.toUpperCase())
 
 function TargetPicker({ value, onChange }: { value: Target; onChange: (t: Target) => void }) {
   return (
@@ -268,7 +268,7 @@ export default function Results() {
       {horizon > 1 && (
         <section className="card" style={{ marginBottom: 20 }}>
           <div className="card-head"><h2>Error vs lead time</h2></div>
-          <p className="takeaway">Errors grow with lead time. Persistence ("same as today") gets worse quickly, so the further ahead, the more the model's regional knowledge pays off.</p>
+          <p className="takeaway">Errors grow with lead time. Persistence ("same as today") gets worse quickly, so the pretrained models draw level with it from about day 4. Every model is the mean over its training seeds.</p>
           <Load q={metrics} height={300}>{(m) => <LeadTime m={m} target={target} />}</Load>
         </section>
       )}
@@ -278,8 +278,10 @@ export default function Results() {
           <div className="card-head"><h2>Live-like test <small>(SJCET's own readings hidden)</small></h2></div>
           <p className="takeaway">
             The live forecast has no recent SJCET readings, since the register stops in 2016. Here every model is scored on
-            2015–2016 with SJCET's inputs hidden. Models marked "+ SJCET climatology" are fed Palai's typical value for the
-            day of year (learned from the 2010–2013 register) in place of the missing readings.
+            2015–2016 with SJCET's inputs hidden. Under these conditions climatology is better on max temperature, and the pretrained
+            models are better on min temperature.
+            {metrics.data.models.some((x) => x.name.includes('+ SJCET climatology')) &&
+              ' Models marked "+ SJCET climatology" are fed Palai\'s typical value for the day of year (learned from the 2010–2013 register) in place of the missing readings.'}
           </p>
           <Load q={metrics} height={300}>{(m) => <LeadTime m={m} target={target} hidden />}</Load>
         </section>
@@ -288,16 +290,17 @@ export default function Results() {
       <section className="card">
         <div className="card-head"><h2>Error vs amount of SJCET data <small>(day {lead})</small></h2></div>
         <p className="takeaway">
-          Pretrained models learn SJCET from far less data: with 10% of its training months they already beat a model trained
-          from scratch on all of it. On temperature, simple persistence ("tomorrow = today") is still hard to beat, because the
-          register's readings change very little from day to day.
+          Pretrained models learn SJCET from far less data: with 10% of its training months they already have a lower temperature error than a
+          model trained from scratch on all of it. With all the data, XGBoost catches up. One day ahead, simple persistence
+          ("tomorrow = today") is still hard to beat, because the register's readings change very little from day to day.
+          Error bars show the spread over three training seeds.
         </p>
         <Load q={metrics} height={320}>{(m) => <Ablation m={m} target={target} lead={lead} />}</Load>
       </section>
 
       <section className="card mt">
         <div className="card-head"><h2>All models <small>(all training months, day {lead})</small></h2></div>
-        <p className="takeaway">Lower RMSE is better; best per column in green. Persistence can only be scored on days that follow a reading, so it covers fewer days.</p>
+        <p className="takeaway">Lower RMSE is better; best per column in green. Scores are means over the training seeds. Persistence can only be scored on days that follow a reading, so it covers fewer days.</p>
         <Load q={metrics} height={260}>{(m) => <MetricsTable m={m} lead={lead} />}</Load>
       </section>
 
@@ -305,16 +308,16 @@ export default function Results() {
         <div className="card-head" style={{ flexWrap: 'wrap' }}>
           <h2>Forecast vs observed, test period <small>(day {lead})</small></h2>
           <select className="inline" value={run} onChange={(e) => setRun(e.target.value)} aria-label="Model">
-            {Object.entries(RUNS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            {Object.entries(RUNS).filter(([, label]) => !metrics.data || metrics.data.models.some((x) => x.name === label)).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
         </div>
-        <p className="takeaway">Points on the dashed diagonal are perfect forecasts.</p>
+        <p className="takeaway">Points on the dashed diagonal are perfect forecasts. This shows one training run (seed 0), the one the Forecast page uses.</p>
         <Load q={test} height={300}>{(rows) => <TestPlots rows={rows} target={target} />}</Load>
       </section>
 
       <section className="card mt">
         <div className="card-head"><h2>Error by season <small>(day 1)</small></h2></div>
-        <p className="takeaway">The monsoon seasons are the hardest to forecast for rain; temperatures vary least during the SW monsoon.</p>
+        <p className="takeaway">The monsoon seasons are the hardest to forecast for rain; temperature errors are largest in winter.</p>
         <Load q={metrics} height={280}>{(m) => <Seasons m={m} target={target} />}</Load>
       </section>
     </>

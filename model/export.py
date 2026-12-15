@@ -41,6 +41,17 @@ def load_runs():
     return runs
 
 
+def seed_mean(ms):
+    """Mean over seeds of identically structured results (numbers, dicts, lists of dicts)."""
+    if isinstance(ms[0], dict):
+        return {k: seed_mean([m[k] for m in ms]) for k in ms[0]}
+    if isinstance(ms[0], list):
+        return [seed_mean(list(x)) for x in zip(*ms)]
+    if any(v is None for v in ms):
+        return None
+    return ms[0] if all(v == ms[0] for v in ms) else float(np.mean(ms))
+
+
 def flat(m):
     return {"tmax_rmse": m["tmax_c"]["rmse"], "tmin_rmse": m["tmin_c"]["rmse"], "rain_rmse": m["rain"]["rmse"],
             "rh_rmse": m.get("rh_pct", {}).get("rmse"),
@@ -52,20 +63,24 @@ def main():
     runs = load_runs()
     base = json.loads((OUTS / "baselines.json").read_text())
 
-    # `metrics` = lead day 1; `by_lead` = one metrics dict per lead day (1..H)
-    models = [{"name": b["model"], "group": "baseline", "metrics": b["metrics"],
-               "by_lead": b.get("metrics_by_lead", [b["metrics"]])}
-              for b in base if b["local_fraction"] == 1.0 and b["seed"] == 0]  # other seeds: analysis.json
-    gnn = [(rid, label) for rid, label in [("s1", "GNN, Region only (1; no SJCET data)"),
-                                           ("s12", "GNN, Region → Stations (1→2; no SJCET data)")]]
-    gnn += [(f"{key}_f1.0_s0", label) for key, label in STRATEGIES.items()]
-    for rid, label in gnn:
-        if rid in runs:
-            r = runs[rid]
-            models.append({"name": label, "group": "gnn", "metrics": r["local_test"],
-                           "by_lead": r.get("local_test_by_lead", [r["local_test"]]),
+    # `metrics` = lead day 1; `by_lead` = one metrics dict per lead day (1..H). Every score is the
+    # mean over the model's seeds (`n_seeds`), never a single run.
+    full = [b for b in base if b["local_fraction"] == 1.0]
+    models = []
+    for name in dict.fromkeys(b["model"] for b in full):
+        by_lead = seed_mean([b.get("metrics_by_lead", [b["metrics"]]) for b in full if b["model"] == name])
+        models.append({"name": name, "group": "baseline", "n_seeds": sum(b["model"] == name for b in full),
+                       "metrics": by_lead[0], "by_lead": by_lead})
+    gnn = [(["s1"], "GNN, Region only (1; no SJCET data)"), (["s12"], "GNN, Region → Stations (1→2; no SJCET data)")]
+    gnn += [([rid for rid in runs if rid.startswith(f"{key}_f1.0_s")], label) for key, label in STRATEGIES.items()]
+    for rids, label in gnn:
+        rs = [runs[rid] for rid in rids if rid in runs]
+        if rs:
+            by_lead = seed_mean([r.get("local_test_by_lead", [r["local_test"]]) for r in rs])
+            models.append({"name": label, "group": "gnn", "n_seeds": len(rs), "metrics": by_lead[0], "by_lead": by_lead,
                            # live-like: SJCET's own inputs hidden for the whole test period
-                           **({"by_lead_hidden": r["local_test_hidden_by_lead"]} if "local_test_hidden_by_lead" in r else {})})
+                           **({"by_lead_hidden": seed_mean([r["local_test_hidden_by_lead"] for r in rs])}
+                              if all("local_test_hidden_by_lead" in r for r in rs) else {})})
 
     ablation = [{"model": b["model"], "local_fraction": b["local_fraction"], "seed": b["seed"], "lead": d + 1, **flat(m)}
                 for b in base if b["model"] in ("xgboost", "climatology")
@@ -79,17 +94,16 @@ def main():
 
     by_season = []
     for key, label in STRATEGIES.items():
-        f = OUTS / "runs" / f"{key}_f1.0_s0" / "local_test_pred.npz"
-        if not f.exists():
-            continue
-        z = np.load(f, allow_pickle=True)
-        pred, obs, prob = (z[k][:, 0] if z[k].ndim > (2 if k != "rain_prob" else 1) else z[k]
-                           for k in ("pred", "obs", "rain_prob"))
-        months = pd.to_datetime(z["dates"]).month
-        for season, ms in SEASONS.items():
-            sel = np.isin(months, ms)
-            m = metrics(pred[sel], obs[sel], prob[sel])
-            by_season.append({"model": label, "season": season, **flat(m)})
+        per_seed = {season: [] for season in SEASONS}
+        for f in sorted((OUTS / "runs").glob(f"{key}_f1.0_s*/local_test_pred.npz")):
+            z = np.load(f, allow_pickle=True)
+            pred, obs, prob = (z[k][:, 0] if z[k].ndim > (2 if k != "rain_prob" else 1) else z[k]
+                               for k in ("pred", "obs", "rain_prob"))
+            months = pd.to_datetime(z["dates"]).month
+            for season, ms in SEASONS.items():
+                sel = np.isin(months, ms)
+                per_seed[season].append(flat(metrics(pred[sel], obs[sel], prob[sel])))
+        by_season += [{"model": label, "season": season, **seed_mean(v)} for season, v in per_seed.items() if v]
 
     out = {"version": 1, "horizon": H, "test_period": [str(d) for d in CFG["splits"]["test"]],
            "local_station": {"id": CFG["local"]["node_id"], "name": local_name()},

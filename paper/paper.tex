@@ -9,8 +9,8 @@
 %    Abstract / I Introduction / II Literature Survey / III Methodology /
 %    IV Implementation and Result / V Conclusion
 %
-%  Every number is taken from the Phase 1 report (Report/thesis.pdf,
-%  chapter 4) and model/outputs/metrics.json.
+%  Digitization numbers: Phase 1 report (Report/thesis.pdf). Forecast scores:
+%  model/outputs/{analysis,metrics,cv_epochs}.json.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 \documentclass[conference]{IEEEtran}
 \IEEEoverridecommandlockouts
@@ -107,17 +107,19 @@ message passing over a 1{,}069-node graph is then trained in three stages: on
 reference stations, and finally on the digitized register, from which it
 forecasts maximum and minimum temperature and rainfall up to six days ahead.
 On the held-out years 2015--2016, averaged over three seeds, the variant
-pretrained on the regional reanalysis alone forecasts next-day maximum and minimum temperature with a root-mean-square
-error of 1.47 and 1.30\,\degree C. Pretraining lowers the error by 28--38\%
-against the same network trained on the station alone, a difference that is
-significant at every lead day under a paired block bootstrap, and with only
-10\% of the local training months the pretrained model is the most accurate of
-all methods for maximum temperature. With all local data, however, it is only
-level with XGBoost for maximum temperature, worse than XGBoost and no better than
-climatology for the low-variance minimum temperature, and worse than persistence
-one day ahead; the main cause is an unstable final fine-tuning that leaves part
-of the reanalysis warm bias in place. Rainfall at a single gauge remains weakly
-predictable.
+pretrained on the regional reanalysis alone forecasts next-day maximum and
+minimum temperature with a root-mean-square error of 1.45 and 1.15\,\degree C.
+Pretraining lowers the error by 32--43\% against the same network trained on the
+station alone, a difference that is significant at every lead day under a paired
+block bootstrap, and with only 10--25\% of the local training months the
+pretrained models have the lowest mean error of all methods for maximum
+temperature. With all local data, however, they are statistically
+indistinguishable from XGBoost, no better than climatology for the low-variance
+minimum temperature, and worse than persistence one day ahead. The length of the
+final fine-tuning proved decisive: stopping it on a single, atypical validation
+year left a warm bias in minimum temperature, which choosing it by
+leave-one-year-out cross-validation more than halved. Rainfall at a single gauge
+remains weakly predictable.
 \end{abstract}
 
 \begin{IEEEkeywords}

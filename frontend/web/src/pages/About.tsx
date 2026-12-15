@@ -48,7 +48,7 @@ export default function About() {
             <li>1,062 reanalysis grid nodes (1° over India, 0.5° over Kerala), 6 NOAA stations and the SJCET register, linked to their 8 nearest neighbours</li>
             <li>Each node sees its last 7 days of 9 variables; 4 rounds of attention-based message passing; one output block per lead day (1–6 days ahead)</li>
             <li>Stage 1: reanalysis only · Stage 2: + NOAA stations · Stage 3: SJCET</li>
-            <li>Trained 1990–2013, validated on 2014, tested on 2015–2016</li>
+            <li>Trained 1990–2013, validated on 2014, tested on 2015–2016; the fine-tuning length is chosen by cross-validation over 2011–2014</li>
           </ul>
         </div>
         <div className="card">

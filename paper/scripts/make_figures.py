@@ -77,6 +77,7 @@ for ax, var, title in zip(axs, ("tmax_rmse", "tmin_rmse"), ("Maximum temperature
     ax.set_xlabel("Share of SJCET training months")
     ax.set_title(title, fontsize=10, color=INK)
     style(ax)
+axs[0].set_ylim(0.6, 5)  # cuts off the +-3.49 bar of the scratch model at 10% (stated in the caption)
 axs[0].set_ylabel("Day-1 RMSE (°C)")
 legend(fig, axs, 5, 0.08)
 fig.savefig(FIG / "data_efficiency.png")

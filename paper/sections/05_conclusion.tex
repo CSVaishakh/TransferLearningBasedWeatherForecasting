@@ -6,25 +6,23 @@ of which are confirmed against the observers' own rainfall totals, and used it t
 fine-tune a graph neural network pretrained on 36 years of regional reanalysis
 and six reference stations. On held-out years, averaged over three seeds, the
 variant pretrained on the regional reanalysis alone forecasts next-day maximum
-and minimum temperature with an RMSE of 1.47 and 1.30\,\degree C, 33--38\% less
+and minimum temperature with an RMSE of 1.45 and 1.15\,\degree C, 34--43\% less
 error than the same network trained on the station alone, and pretraining is
-significantly better than training from scratch at every lead day.
-With only 10\% of the local training months it is the most accurate method for
-maximum temperature, which shows that the regional stages carry most of the
-knowledge the forecast needs when local data is scarce.
+significantly better than training from scratch at every lead day. With only
+10--25\% of the local training months the pretrained models have the lowest mean
+error for maximum temperature, which shows that the regional stages carry most
+of the knowledge the forecast needs when local data is scarce.
 
 The study also reports where transfer does not help. With all local data the
-pretrained model is only level with XGBoost for maximum temperature, worse than
-XGBoost and no better than climatology for minimum temperature, and worse than
-persistence one day ahead. The final fine-tuning is unstable and leaves part of
-the reanalysis warm bias in place; the reference-station stage helps only when
-local data is scarcest; and rainfall at a single gauge remains weakly
-predictable. Two practical lessons follow. The observers' monthly
-checksums did more for data quality than any recognition model, and simple
-baselines are indispensable for an honest assessment.
+pretrained model is only level with XGBoost, no better than climatology for
+minimum temperature, and worse than persistence one day ahead; the
+reference-station stage brings no benefit; and rainfall at a single gauge remains weakly
+predictable. Three practical lessons follow. The observers' monthly
+checksums did more for data quality than any recognition model; simple
+baselines are indispensable for an honest assessment; and with a short record,
+training length should be chosen over several held-out years rather than one.
 
-Future work will stabilise the final fine-tuning, for example with a lower
-learning rate or an explicit bias term; transcribe the post-2016 photographs
+Future work will transcribe the post-2016 photographs
 of the register, using the existing transcripts as OCR training labels~\cite{singh2025ocr}, to lengthen the
 record and restore the station's inputs to the live forecast; blend the
 pretrained model with station climatology for low-variance variables; and add

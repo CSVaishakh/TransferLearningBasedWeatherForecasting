@@ -12,9 +12,10 @@ Stage 3: + the local station (stand-in for SJCET), loss on it only, trained on a
 Writes outputs/runs/<run-id>/{best.pt, log.csv, result.json}.
 
 Stage-3 model selection. Early stopping on the single validation year (2014) is
-unreliable here: 2014 is the register's coldest year by 1-2 degC relative to the
-reanalysis, so the val loss peaks at epoch 1-2, before Tmin has been adapted, and
-the chosen checkpoint varies by seed. Instead the epoch count is chosen by
+unreliable here: 2014 is atypical in the register (Tmax only 1.7 degC above the nearest
+reanalysis node, against 2.4-6.2 in 2010-13), so the val loss is lowest at epoch 1-2,
+before the pretrained model's Tmin warm bias is gone, and the chosen checkpoint varies
+by seed. Instead the epoch count is chosen by
 leave-one-year-out cross-validation over 2011-2014 (cv.py, `--cv-year`), and the
 final model trains for exactly that many epochs (`--stop-at`), with no early stopping.
 """

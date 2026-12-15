@@ -142,6 +142,28 @@ four hops of SJCET affect its output, so stage~3 runs on that subgraph, which
 cuts an epoch from about 400\,s to 12\,s. Each stage starts from the best
 checkpoint of the previous one, and the splits are identical in every stage.
 
+\subsection{Choosing the Fine-Tuning Length}\label{sec:cv}
+
+Stage~3 adapts within a few epochs, so when it stops matters. Early stopping on
+the validation year is a poor guide here because 2014 is atypical in the
+register: its maximum temperature is on average 1.7\,\degree C above the nearest
+reanalysis node, against 2.4--6.2\,\degree C in the years 2010--2013, and its
+minimum temperature is level with that node instead of 0.6--1.1\,\degree C above it. The
+number of epochs is therefore chosen by leave-one-year-out cross-validation. For
+each strategy and data fraction, the local readings of one of the years
+2011--2014 are held out in turn, the loss on that year is recorded after every
+epoch, and the epoch count with the lowest mean loss over the four folds is kept.
+The final models are trained on the 2010--2013 readings for exactly that many
+epochs, without early stopping. This selects two epochs for both pretrained
+strategies (three at 10\% of the data) and one to five epochs from scratch. The
+2014 fold alone would have selected one epoch in seven of the eight pretrained
+configurations.
+
+This procedure replaced early stopping after the test scores of the
+early-stopped models had been seen and their warm bias noticed. The test years
+play no part in the selection, but the change was not planned in advance, so
+the early-stopped scores are reported alongside in Section~\ref{sec:results}.
+
 \subsection{Evaluation Protocol}
 
 Four baselines are trained, where they train, on the same subset of SJCET
