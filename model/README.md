@@ -50,8 +50,11 @@ None of these are in git.
 | [data/download_power.py](data/download_power.py) | Downloads NASA POWER for every grid node |
 | [data/download_era5.py](data/download_era5.py) | ERA5 download from Copernicus CDS (not used, see below) |
 | [data/build_dataset.py](data/build_dataset.py) | Builds the node array and k-NN graph -> `processed/dataset.npz` |
-| [train.py](train.py) | Trains one stage (`--stage 1/2/3`, `--init`, `--fraction`, `--seed`, `--run-id`) |
-| [baselines.py](baselines.py) | Persistence, climatology, raw reanalysis, XGBoost |
+| [train.py](train.py) | Trains one stage (`--stage 1/2/3`, `--init`, `--fraction`, `--seed`, `--run-id`; stage 3 also `--stop-at`, `--cv-year`) |
+| [cv.py](cv.py) | Picks the stage-3 fine-tuning length by leave-one-year-out cross-validation over 2011–2014 (2014 alone is an unusually cold year in the register, so early stopping on it was unreliable) → `outputs/cv_epochs.json` |
+| [run_stage3_cv.sh](run_stage3_cv.sh) | Runs `cv.py`, then every stage-3 run for the chosen number of epochs |
+| [baselines.py](baselines.py) | Persistence (and last-reading persistence), climatology, raw reanalysis, XGBoost; saves per-day predictions to `outputs/baselines/` |
+| [analysis.py](analysis.py) | Full-data robustness checks: mean ± sd over seeds, skill scores, scores on the days persistence covers and without stuck-thermometer days, block-bootstrap and Diebold–Mariano tests → `outputs/analysis.json` |
 | [export.py](export.py) | Collects all runs into `outputs/metrics.json`, `graph.json` and figures |
 | [predict.py](predict.py) | Replay forecasts for past issue dates |
 | [live.py](live.py) | Live forecast from the newest NASA POWER and GSOD data |

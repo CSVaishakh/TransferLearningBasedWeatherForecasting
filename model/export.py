@@ -55,7 +55,7 @@ def main():
     # `metrics` = lead day 1; `by_lead` = one metrics dict per lead day (1..H)
     models = [{"name": b["model"], "group": "baseline", "metrics": b["metrics"],
                "by_lead": b.get("metrics_by_lead", [b["metrics"]])}
-              for b in base if b["local_fraction"] == 1.0]
+              for b in base if b["local_fraction"] == 1.0 and b["seed"] == 0]  # other seeds: analysis.json
     gnn = [(rid, label) for rid, label in [("s1", "GNN, Region only (1; no SJCET data)"),
                                            ("s12", "GNN, Region → Stations (1→2; no SJCET data)")]]
     gnn += [(f"{key}_f1.0_s0", label) for key, label in STRATEGIES.items()]
@@ -94,6 +94,11 @@ def main():
     out = {"version": 1, "horizon": H, "test_period": [str(d) for d in CFG["splits"]["test"]],
            "local_station": {"id": CFG["local"]["node_id"], "name": local_name()},
            "models": models, "ablation": ablation, "by_season": by_season}
+    if (OUTS / "analysis.json").exists():  # seeds, skill scores, significance (analysis.py)
+        an = json.loads((OUTS / "analysis.json").read_text())
+        out["analysis"] = {k: an[k] for k in ("settings", "seeds", "stuck_share")}
+        out["analysis"]["skill"] = [r for r in an["scores"] if r["days"] in ("all", "common")]
+        out["analysis"]["tests"] = an["tests"]
     (OUTS / "metrics.json").write_text(json.dumps(out, indent=1))
     pd.DataFrame(ablation).to_csv(OUTS / "ablation.csv", index=False)
 

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Full experiment: build data, baselines, stage 1, stage 2, then the stage-3
-# data-efficiency ablation (3 strategies x 4 fractions x seeds), then export.
+# data-efficiency ablation (3 strategies x 4 fractions x seeds, fine-tuning length
+# chosen by cross-validation), then export.
 #   ./run_all.sh            (resumable: finished runs are skipped)
 #   SEEDS="0" ./run_all.sh  (quicker)
 set -euo pipefail
@@ -20,14 +21,9 @@ run() {  # run <run-id> <args...>; skip if result exists
 run s1 --stage 1
 run s12 --stage 2 --init outputs/runs/s1/best.pt
 
-for f in $FRACTIONS; do
-  for s in $SEEDS; do
-    if [ "$f" = "1.0" ] && [ "$s" != "0" ]; then continue; fi  # full data: one subset only
-    run "scratch_f${f}_s${s}" --stage 3 --fraction "$f" --seed "$s"
-    run "s13_f${f}_s${s}"     --stage 3 --fraction "$f" --seed "$s" --init outputs/runs/s1/best.pt
-    run "s123_f${f}_s${s}"    --stage 3 --fraction "$f" --seed "$s" --init outputs/runs/s12/best.pt
-  done
-done
+# stage 3: epoch count by leave-one-year-out CV (cv.py), then fixed-length runs
+SEEDS="$SEEDS" FRACTIONS="$FRACTIONS" ./run_stage3_cv.sh
+uv run python -W ignore analysis.py   # seeds, skill scores, significance -> outputs/analysis.json
 uv run python -W ignore export.py
 uv run python -W ignore predict.py --export
 echo "ALL DONE $(date +%H:%M)"
