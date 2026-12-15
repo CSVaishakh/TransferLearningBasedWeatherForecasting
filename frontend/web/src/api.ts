@@ -86,7 +86,7 @@ export interface Metrics {
   horizon?: number
   test_period: [string, string]
   local_station: { id: string; name: string }
-  models: { name: string; group: 'baseline' | 'gnn'; metrics: Record<string, MetricSet>; by_lead?: Record<string, MetricSet>[]; by_lead_hidden?: Record<string, MetricSet>[] }[]
+  models: { name: string; group: 'baseline' | 'gnn'; n_seeds?: number; metrics: Record<string, MetricSet>; by_lead?: Record<string, MetricSet>[]; by_lead_hidden?: Record<string, MetricSet>[] }[]
   ablation: ({ model: string; local_fraction: number; seed: number; lead?: number } & Record<string, number | string>)[]
   by_season: ({ model: string; season: string } & Record<string, number | string>)[]
 }

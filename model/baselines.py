@@ -2,12 +2,16 @@
 
     uv run python baselines.py [--fractions 0.1 0.25 0.5 1.0] [--seeds 0 1 2]
 
-persistence    day t+d = today (observed at the station)
+persistence    day t+d = today (observed at the station); only on days with a reading today
+persistence_last  day t+d = the station's latest reading at most 7 days old, so weekends and
+               holidays are covered too and it is scored on (almost) every test day
 climatology    day-of-year mean of the station's training months, smoothed +-15 days
 reanalysis     NASA POWER value at the nearest grid node on the target day (not a forecast:
                shows how far gridded reanalysis is from the station)
 xgboost        station's last 7 days + nearest grid node's last 7 days + day of year, one model per lead day
-Writes outputs/baselines.json (one entry per model / fraction / seed, metrics per lead day).
+Writes outputs/baselines.json (one entry per model / fraction / seed, metrics per lead day) and
+outputs/baselines/<model>_f<fraction>_s<seed>.npz with the per-day predictions, in the format of
+outputs/runs/*/local_test_pred.npz (for analysis.py).
 """
 import argparse
 import json
@@ -69,10 +73,17 @@ def main():
     leads = range(1, H + 1)
 
     rows = []
+    pred_dir = OUTS / "baselines"
+    pred_dir.mkdir(exist_ok=True)
+    obs_all = np.stack([P[te + d, loc] for d in leads], 1)  # [n, H, NREG]
+    issued = D.dates[te].strftime("%Y-%m-%d").to_numpy()
+    dates = D.dates[te + 1].strftime("%Y-%m-%d").to_numpy()
 
     def add(name, frac, seed, preds):
         """preds: one [len(te), NREG] array per lead day. `metrics` = lead day 1."""
         by_lead = [metrics(p, P[te + d, loc]) for d, p in zip(leads, preds)]
+        np.savez_compressed(pred_dir / f"{name}_f{frac}_s{seed}.npz", issued=issued, dates=dates,
+                            pred=np.stack(preds, 1).astype(np.float32), obs=obs_all.astype(np.float32))
         rows.append({"model": name, "local_fraction": frac, "seed": seed, "metrics": by_lead[0],
                      "metrics_by_lead": by_lead})
         print(f"{name:12s} f={frac:<5} s={seed}  " + "  ".join(
@@ -80,9 +91,11 @@ def main():
             for d, m in zip(leads, by_lead)), flush=True)
 
     add("persistence", 1.0, 0, [P[te, loc] for d in leads])
+    last = pd.DataFrame(P[:, loc]).ffill(limit=7).to_numpy()  # latest reading, at most 7 days old
+    add("persistence_last", 1.0, 0, [last[te] for d in leads])
     add("reanalysis", 1.0, 0, [P[te + d, near] for d in leads])
     for frac in a.fractions:
-        for seed in a.seeds if frac < 1 else [0]:
+        for seed in a.seeds:  # at 100% the months are fixed; the seed varies XGBoost's subsampling
             vis, _, _, _ = stage_setup(D, 3, frac, seed)
             train_days = np.flatnonzero(vis[:, loc] & in_train)
             add("climatology", frac, seed, [climatology(P[:, loc], D.dates, train_days, te + d - 1) for d in leads])

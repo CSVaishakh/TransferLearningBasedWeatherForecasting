@@ -18,32 +18,48 @@ A web app shows the live forecast, the digitized register, and how the models co
 
 ## Results at a glance
 
-SJCET test period 2015–2016, all SJCET training months, forecasts issued one day ahead
-(full tables in [model/README.md](model/README.md) and chapter 4 of the [report](Report/thesis.pdf)):
+SJCET test period 2015–2016, all SJCET training months, forecasts issued one day ahead, mean ± standard
+deviation over three training seeds (full tables in [model/README.md](model/README.md) and the
+[paper](paper/paper.pdf)):
 
-| Model | Tmax accuracy | Tmin accuracy | Tmax RMSE | Tmin RMSE |
-|---|---|---|---|---|
-| **GNN, region → stations → SJCET** (default) | **96.6%** | **96.2%** | 1.43 °C | 1.08 °C |
-| GNN, region → SJCET | 96.7% | 96.1% | 1.42 °C | 1.10 °C |
-| GNN, SJCET only (no pretraining) | 94.9% | 94.1% | 2.17 °C | 1.72 °C |
-| XGBoost (station + nearest grid) | 96.6% | 96.4% | 1.48 °C | 1.04 °C |
-| Climatology | 95.3% | 95.7% | 1.92 °C | 1.24 °C |
+| Model | Tmax RMSE | Tmin RMSE |
+|---|---|---|
+| GNN, region → SJCET | 1.45 ± 0.03 °C | 1.15 ± 0.05 °C |
+| **GNN, region → stations → SJCET** (default in the app) | 1.49 ± 0.06 °C | 1.16 ± 0.08 °C |
+| GNN, SJCET only (no pretraining) | 2.18 ± 0.16 °C | 2.01 ± 0.43 °C |
+| XGBoost (station + nearest grid) | 1.47 ± 0.01 °C | 1.04 ± 0.02 °C |
+| Climatology | 1.92 °C | 1.24 °C |
+| Persistence ("same as today", fewer days¹) | 1.12 °C | 0.90 °C |
 
-Accuracy is 100 − MAPE. With the default model, 86% of next-day maximum and 93% of minimum
-temperature forecasts fall within ±2 °C of the register reading. Pretraining cuts the error by about
-a third compared with the same network trained on SJCET alone, and the gap is largest when SJCET
-data is scarce: with 10% of its training months, pretrained models reach a Tmin RMSE of 2.1–2.5 °C,
-against 3.7 °C from scratch.
+- **Pretraining works.** It cuts the error by 32–43% compared with the same network trained on SJCET alone,
+  and the difference is statistically significant at every lead day.
+- **It helps most when SJCET data is scarce.** With 10% of the training months, the pretrained models reach a Tmax
+  RMSE of 1.8–1.9 °C, against 2.3 °C for XGBoost and climatology.
+- **It does not beat every baseline.** With all the data the GNN is level with XGBoost (no significant difference),
+  no better than climatology on Tmin, and behind persistence one day ahead. From day 4 it is level with persistence.
+
+With the default model, 83% of next-day maximum and 91% of minimum temperature forecasts fall within ±2 °C of the
+register reading.
+
+¹ Persistence needs a reading on the issue day, so it is scored on 359 of the 483 test days. On those same days the
+default model scores 1.44 / 1.16 °C.
+
+The Phase 1 report below predates these scores: it gives a single training run, and its fine-tuning was stopped on
+the 2014 validation year alone, which turned out to be atypical (see [model/README.md](model/README.md#choosing-the-stage-3-training-length)).
 
 ## Screenshots
 
 | Forecast | History | Results |
 |---|---|---|
-| ![Forecast page](Report/figures/app_forecast.png) | ![History page](Report/figures/app_history.png) | ![Results page](Report/figures/app_results.png) |
+| ![Forecast page](Report/figures/app_forecast.png) | ![History page](Report/figures/app_history.png) | ![Results page](frontend/screenshots/results.png) |
 
 ## Project report
 
 The Phase 1 report (LaTeX source and PDF) is in [Report/](Report/): **[Report/thesis.pdf](Report/thesis.pdf)**.
+
+## Paper
+
+An IEEE-format paper on the project (draft) is in [paper/](paper/): **[paper/paper.pdf](paper/paper.pdf)**.
 
 ## Team
 
@@ -63,7 +79,8 @@ Guide: Ms. Neethu Tom, Assistant Professor, Department of Artificial Intelligenc
 ├── frontend/
 │   ├── api/            # FastAPI backend: serves the files the other parts produce
 │   └── web/            # React + Vite + TypeScript web app
-├── Report/            # Phase 1 report: LaTeX source, figures, thesis.pdf
+├── Report/             # Phase 1 report: LaTeX source, figures, thesis.pdf
+├── paper/              # IEEE paper: LaTeX source, figures, paper.pdf
 ├── data/sjcet/         # the digitized register (not in git)
 ├── Dataset/            # NOAA GSOD daily files 1929–2025 (not in git)
 └── About/              # scans, photos, review slides, papers (not in git)
@@ -184,7 +201,7 @@ The digitized register.
   forecast (the register stops in 2016).
 - **Error vs amount of SJCET data:** error when stage 3 sees 10%, 25%, 50% or 100% of the SJCET
   training months. This is the main transfer-learning experiment.
-- **All models:** table of RMSE, bias and rain/no-rain accuracy; the best value per column is green.
+- **All models:** table of RMSE, bias and rain/no-rain accuracy, averaged over the training seeds; the best value per column is green.
   Hover a column header for what the metric means.
 - **Forecast vs observed:** scatter plot and time series for the model chosen in the drop-down.
 - **Error by season:** day-1 error per season.

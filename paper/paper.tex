@@ -1,0 +1,157 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%  Historical Weather Data Digitization and Transfer Learning for
+%  Data-Efficient Local Weather Forecasting --- IEEE conference paper
+%
+%  Build:  latexmk -pdf paper.tex
+%  Layout: IEEEtran [conference], double column, 10pt
+%
+%  Structure follows the department template:
+%    Abstract / I Introduction / II Literature Survey / III Methodology /
+%    IV Implementation and Result / V Conclusion
+%
+%  Digitization numbers: Phase 1 report (Report/thesis.pdf). Forecast scores:
+%  model/outputs/{analysis,metrics,cv_epochs}.json.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath}
+\usepackage{newtxmath}  % Times-matching math, so inline numbers match the text font
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{textcomp}
+\usepackage{gensymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\usepackage[hyphens]{url}
+\Urlmuskip=0mu plus 1mu\relax
+\sloppy
+
+\setlength{\textfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\floatsep}{4pt plus 1pt minus 1pt}
+\setlength{\intextsep}{5pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{2pt}
+
+\graphicspath{{figures/}}
+
+
+\begin{document}
+
+\title{Historical Weather Data Digitization and Staged\\
+Transfer Learning for Data-Efficient Local Weather Forecasting}
+
+% TODO: replace the [email] placeholders with each author's address.
+\author{
+    \centering
+    \IEEEauthorblockN{
+        \footnotesize\begin{tabular}{cc}
+            C S Vaishakh & Elisha Anto \\
+            \textit{Department of Artificial Intelligence and Data Science} &
+            \textit{Department of Artificial Intelligence and Data Science} \\
+            \textit{St. Joseph's College of Engineering \& Technology, Palai} &
+            \textit{St. Joseph's College of Engineering \& Technology, Palai} \\
+            Choondacherry P.O., Kottayam District, Kerala State -- 686579 &
+            Choondacherry P.O., Kottayam District, Kerala State -- 686579 \\
+            csvaishakh2027@ai.sjcetpalai.ac.in & [email]
+        \end{tabular}
+    }
+
+    \vspace{0.4cm}
+
+    \IEEEauthorblockN{
+        \footnotesize\begin{tabular}{cc}
+            Jeffin James & Rahul Sarang \\
+            \textit{Department of Artificial Intelligence and Data Science} &
+            \textit{Department of Artificial Intelligence and Data Science} \\
+            \textit{St. Joseph's College of Engineering \& Technology, Palai} &
+            \textit{St. Joseph's College of Engineering \& Technology, Palai} \\
+            Choondacherry P.O., Kottayam District, Kerala State -- 686579 &
+            Choondacherry P.O., Kottayam District, Kerala State -- 686579 \\
+            {[email]} & ars.rahul.san@gmail.com
+        \end{tabular}
+    }
+
+    \vspace{0.4cm}
+
+    \IEEEauthorblockN{
+        \footnotesize\begin{tabular}{c}
+            Neethu Tom \\
+            \textit{Department of Artificial Intelligence and Data Science} \\
+            \textit{St. Joseph's College of Engineering \& Technology, Palai} \\
+            Choondacherry P.O., Kottayam District, Kerala State -- 686579 \\
+            {[email]}
+        \end{tabular}
+    }
+}
+
+\maketitle
+
+\begin{abstract}
+\boldmath
+Data-driven weather models now rival numerical prediction, but they are
+trained on decades of dense gridded data and cannot be trained from the few
+years of handwritten readings held by a typical small station. This paper
+rescues such a record and asks how far transfer learning can stand in for the
+missing years. The handwritten weather register of a college campus in the
+Western Ghats of Kerala, India, was transcribed for July~2010 to December~2016,
+checked automatically and reconciled against the observers' own monthly rainfall
+totals, giving 1{,}549 traceable daily records, 59 of 78 months of which agree
+with the written totals to within 0.1\,cm. A graph neural network with GATv2
+message passing over a 1{,}069-node graph is then trained in three stages: on
+36 years of NASA POWER reanalysis over India and Kerala, on six NOAA GSOD
+reference stations, and finally on the digitized register, from which it
+forecasts maximum and minimum temperature and rainfall up to six days ahead.
+On the held-out years 2015--2016, averaged over three seeds, the variant
+pretrained on the regional reanalysis alone forecasts next-day maximum and
+minimum temperature with a root-mean-square error of 1.45 and 1.15\,\degree C.
+Pretraining lowers the error by 32--43\% against the same network trained on the
+station alone, a difference that is significant at every lead day under a paired
+block bootstrap, and with only 10--25\% of the local training months the
+pretrained models have the lowest mean error of all methods for maximum
+temperature. With all local data, however, they are statistically
+indistinguishable from XGBoost, no better than climatology for the low-variance
+minimum temperature, and worse than persistence one day ahead. The length of the
+final fine-tuning proved decisive: stopping it on a single, atypical validation
+year left a warm bias in minimum temperature, which choosing it by
+leave-one-year-out cross-validation more than halved. Rainfall at a single gauge
+remains weakly predictable.
+\end{abstract}
+
+\begin{IEEEkeywords}
+weather data rescue, digitization, transfer learning, graph neural networks,
+station-scale forecasting, reanalysis, data efficiency
+\end{IEEEkeywords}
+
+\input{sections/01_introduction}
+\input{figures/f1_pipeline}
+
+\input{sections/02_literature_survey}
+\input{tables/t1_literature}
+
+\input{sections/03_methodology}
+\input{tables/t2_graph}
+\input{figures/f2_gnn}
+\input{figures/f3_graph_map}
+\input{tables/t3_training}
+\input{tables/t4_results}
+
+\input{sections/04_implementation_results}
+\input{tables/t7_significance}
+\input{figures/f4_rmse_lead}
+\input{tables/t5_ablation}
+\input{figures/f5_data_efficiency}
+\input{tables/t6_live_season}
+
+\input{sections/05_conclusion}
+
+{\scriptsize
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+}
+
+\end{document}

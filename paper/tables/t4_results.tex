@@ -1,0 +1,37 @@
+% T4 --- main results (double column). Source: model/outputs/analysis.json, baselines.json,
+% runs/*_f1.0_s{0,1,2}/result.json. GNN and XGBoost: mean +- sd over three seeds.
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}lcccccccccc@{}}
+\toprule
+& \multicolumn{4}{c}{RMSE (\degree C), all test days} & \multicolumn{2}{c}{$\mathrm{SS}_{\text{clim}}$, day 1}
+& \multicolumn{2}{c}{Day-1 RMSE, common days} & Day-1 & Rain/no-rain \\
+\cmidrule(lr){2-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}
+Model & Tmax d1 & Tmin d1 & Tmax d6 & Tmin d6 & Tmax & Tmin & Tmax & Tmin & bias Tmin & acc., day 1 \\
+\midrule
+GNN 1$\to$2$\to$3 (region $\to$ stations $\to$ SJCET) & 1.49\,$\pm$\,0.06 & 1.16\,$\pm$\,0.08 & 1.67\,$\pm$\,0.08 & 1.29\,$\pm$\,0.10 & $+0.40$ & $+0.13$ & 1.44 & 1.16 & $+0.31$ & 0.63 \\
+GNN 1$\to$3 (region $\to$ SJCET) & 1.45\,$\pm$\,0.03 & 1.15\,$\pm$\,0.05 & \textbf{1.61}\,$\pm$\,0.06 & 1.29\,$\pm$\,0.06 & $+0.43$ & $+0.13$ & 1.42 & 1.15 & $+0.27$ & 0.62 \\
+GNN from scratch (SJCET only) & 2.18\,$\pm$\,0.16 & 2.01\,$\pm$\,0.43 & 2.05\,$\pm$\,0.20 & 1.53\,$\pm$\,0.10 & $-0.29$ & $-1.71$ & 2.20 & 2.03 & $-0.13$ & 0.63 \\
+GNN stage 1 only (no SJCET data)$^{*}$ & 3.40 & 2.16 & 3.75 & 2.04 & $-2.14$ & $-2.04$ & --- & --- & $+1.81$ & 0.74 \\
+GNN stages 1$\to$2 (no SJCET data)$^{*}$ & 3.46 & 2.13 & 3.71 & 1.96 & $-2.25$ & $-1.95$ & --- & --- & $+1.75$ & 0.73 \\
+\midrule
+XGBoost (station + nearest grid) & 1.47\,$\pm$\,0.01 & 1.04\,$\pm$\,0.02 & 1.66\,$\pm$\,0.03 & 1.26\,$\pm$\,0.01 & $+0.41$ & $+0.30$ & 1.45 & 1.01 & $+0.01$ & 0.55 \\
+Climatology & 1.92 & 1.24 & 1.89 & \textbf{1.23} & 0 & 0 & 1.95 & 1.25 & --- & 0.51 \\
+Persistence$^{\dagger}$ & --- & --- & --- & --- & --- & --- & \textbf{1.12} & \textbf{0.90} & --- & \textbf{0.75} \\
+Last-reading persistence & \textbf{1.20} & \textbf{0.93} & 1.72 & 1.29 & $+0.61$ & $+0.43$ & 1.12 & 0.90 & --- & 0.71 \\
+Reanalysis at nearest grid node$^{\ddagger}$ & 4.55 & 1.58 & 4.56 & 1.59 & $-4.61$ & $-0.64$ & 4.47 & 1.58 & --- & 0.77 \\
+\bottomrule
+\end{tabular}
+\vspace{1mm}
+\caption{Forecast skill at SJCET on the 2015--2016 test period with all SJCET
+training months. Stage-3 GNNs and XGBoost: mean $\pm$ s.d.\ over three seeds.
+All test days: 483 (Tmax) and 484 (Tmin) days with a register reading; common
+days: the 359 and 360 of them on which persistence is defined.
+$\mathrm{SS}_{\text{clim}}$: MSE skill score against climatology (positive is
+better). Rain occurrence is $\geq2.5$\,mm. $^{*}$Single pretraining run.
+$^{\dagger}$Defined only on common days. $^{\ddagger}$Value on the target day,
+not a forecast. Bold: best forecast in each column.}
+\label{tab:t4}
+\end{table*}

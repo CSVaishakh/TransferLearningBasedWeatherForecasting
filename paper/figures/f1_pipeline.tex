@@ -1,0 +1,46 @@
+% F1 --- system overview: digitization and staged transfer (double column)
+\begin{figure*}[t]
+\centering
+\resizebox{0.95\linewidth}{!}{%
+\begin{tikzpicture}[
+  font=\footnotesize,
+  box/.style={draw, rounded corners=1.5pt, thick, align=center, fill=black!3,
+              minimum height=1.25cm, text width=2.75cm},
+  src/.style={draw, rounded corners=1pt, align=center, font=\scriptsize,
+              fill=white, text width=2.75cm, minimum height=0.6cm},
+  file/.style={font=\scriptsize\ttfamily, align=center},
+  flow/.style={-{Latex[length=1.7mm]}, thick},
+  lbl/.style={font=\scriptsize\itshape, midway, above}
+]
+% digitization track
+\node[box] (d1) at (0,0) {\textbf{Transcribe}\\78 monthly pages\\cell by cell};
+\node[box, right=0.95cm of d1] (d2) {\textbf{Check \& reconcile}\\physics checks,\\monthly rain totals};
+\node[box, right=0.95cm of d2] (d3) {\textbf{Assemble}\\1{,}549 flagged days,\\08:30 convention};
+% model track
+\node[box, below=1.35cm of d1] (s1) {\textbf{Stage 1: Region}\\1{,}062 reanalysis\\nodes, 1990--2025};
+\node[box, right=0.95cm of s1] (s2) {\textbf{Stage 2: Stations}\\+ 6 NOAA GSOD\\stations};
+\node[box, right=0.95cm of s2] (s3) {\textbf{Stage 3: SJCET}\\fine-tune on the\\register node};
+\node[box, right=0.95cm of s3] (out) {\textbf{Forecast}\\Tmax, Tmin, rain,\\6 lead days; web app};
+
+\draw[flow] (d1) -- (d2);
+\draw[flow] (d2) -- (d3);
+\draw[flow] (s1) -- node[lbl]{weights} (s2);
+\draw[flow] (s2) -- node[lbl]{weights} (s3);
+\draw[flow] (s3) -- (out);
+\draw[flow] (d3.south) -- node[file, right, midway]{sjcet\_daily.csv} (s3.north);
+
+\node[src, below=0.3cm of s1] {NASA POWER (MERRA-2)\\1\degree{} India, 0.5\degree{} Kerala};
+\node[src, below=0.3cm of s2] {NOAA GSOD\\daily summaries};
+\node[src, below=0.3cm of s3] {4-hop subgraph,\\fraction $\phi$ of months};
+
+\node[font=\scriptsize\bfseries, anchor=south west] at ([yshift=1mm]d1.north west) {Digitization track};
+\node[font=\scriptsize\bfseries, anchor=south west] at ([yshift=1mm]s1.north west) {Model track};
+\end{tikzpicture}%
+}
+\caption{System overview. The handwritten register is transcribed, checked
+against the observers' monthly totals and assembled into one quality-flagged
+daily file. A graph neural network is pretrained on regional reanalysis, refined
+on reference stations and fine-tuned on the register, with each stage starting
+from the weights of the previous one.}
+\label{fig:f1}
+\end{figure*}

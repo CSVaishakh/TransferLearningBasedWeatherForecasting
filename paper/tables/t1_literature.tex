@@ -1,0 +1,25 @@
+% T1 --- literature positioning (double column, Literature Survey)
+\begin{table*}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Work & Focus & Method & Training data & Output \\
+\midrule
+Hawkins \emph{et al.} \cite{hawkins2023} & Data rescue & Transcription and assimilation & Paper pressure records & Reanalysis of one storm \\
+Singh and Middleton \cite{singh2026tsr,singh2025ocr} & Table digitization & Semi-supervised TSR, context-aware TrOCR & Annotated logbooks & Cell text \\
+Raja \emph{et al.} \cite{raja2025pixels} & Table structure & TabStruct-Net V2 & Table benchmarks & Table structure \\
+Bi \emph{et al.} \cite{bi2023pangu} & Global forecasting & 3D Earth-specific transformer & 39 years of ERA5 & Global grid \\
+Lam \emph{et al.} \cite{lam2023graphcast} & Global forecasting & Multi-mesh GNN & ERA5 & Global grid \\
+Chen \emph{et al.} \cite{chen2023fuxi} & Global forecasting & Cascade of transformers & 39 years of ERA5 & Global grid, 15 days \\
+Nipen \emph{et al.} \cite{nipen2026bris} & Regional forecasting & Stretched-grid GNN, global $\to$ regional & ERA5 + 3.3 years of analyses & Regional grid \\
+Pal and Dutta \cite{pal2024transfer} & Transfer learning & Review & --- & --- \\
+\midrule
+This work & \textbf{Rescue + station forecast} & GNN, region $\to$ stations $\to$ station & \textbf{Reanalysis + 716 register days} & \textbf{One station, 6 days} \\
+\bottomrule
+\end{tabular}
+\vspace{1mm}
+\caption{Positioning of the present work against the surveyed literature}
+\label{tab:t1}
+\end{table*}

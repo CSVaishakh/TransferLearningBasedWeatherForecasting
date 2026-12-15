@@ -50,8 +50,11 @@ None of these are in git.
 | [data/download_power.py](data/download_power.py) | Downloads NASA POWER for every grid node |
 | [data/download_era5.py](data/download_era5.py) | ERA5 download from Copernicus CDS (not used, see below) |
 | [data/build_dataset.py](data/build_dataset.py) | Builds the node array and k-NN graph -> `processed/dataset.npz` |
-| [train.py](train.py) | Trains one stage (`--stage 1/2/3`, `--init`, `--fraction`, `--seed`, `--run-id`) |
-| [baselines.py](baselines.py) | Persistence, climatology, raw reanalysis, XGBoost |
+| [train.py](train.py) | Trains one stage (`--stage 1/2/3`, `--init`, `--fraction`, `--seed`, `--run-id`; stage 3 also `--stop-at`, `--cv-year`) |
+| [cv.py](cv.py) | Picks the stage-3 fine-tuning length by leave-one-year-out cross-validation over 2011–2014 (2014 alone is atypical in the register, so early stopping on it was unreliable) → `outputs/cv_epochs.json` |
+| [run_stage3_cv.sh](run_stage3_cv.sh) | Runs `cv.py`, then every stage-3 run for the chosen number of epochs |
+| [baselines.py](baselines.py) | Persistence (and last-reading persistence), climatology, raw reanalysis, XGBoost; saves per-day predictions to `outputs/baselines/` |
+| [analysis.py](analysis.py) | Full-data robustness checks: mean ± sd over seeds, skill scores, scores on the days persistence covers and without stuck-thermometer days, block-bootstrap and Diebold–Mariano tests → `outputs/analysis.json` |
 | [export.py](export.py) | Collects all runs into `outputs/metrics.json`, `graph.json` and figures |
 | [predict.py](predict.py) | Replay forecasts for past issue dates |
 | [live.py](live.py) | Live forecast from the newest NASA POWER and GSOD data |
@@ -101,10 +104,36 @@ SJCET is hidden in stages 1 and 2. Splits are the same in every stage:
 **train 1990–2013, validation 2014, test 2015–2016**.
 
 Stage 3 is run as an ablation: three strategies (from scratch, 1→3, 1→2→3) × four fractions of
-SJCET's training months (10%, 25%, 50%, 100%) × three seeds (one seed at 100%). Run IDs follow
+SJCET's training months (10%, 25%, 50%, 100%) × three seeds. Run IDs follow
 `<strategy>_f<fraction>_s<seed>`, e.g. `s123_f0.25_s0`. Checkpoints from earlier configurations
 (next-day only, or without tmean/dewpoint outputs) still load: `wx.load_weights` copies the old
 outputs into the new ones and the rest are learned during the next stage.
+
+### Choosing the stage-3 training length
+
+Stage 3 adapts within a few epochs, so when it stops matters. Stopping on the 2014 validation loss was
+unreliable because 2014 is atypical in the register: Tmax averages 1.7 °C above the nearest reanalysis node,
+against 2.4–6.2 °C in 2010–2013. Two of three seeds stopped after one epoch, which left a Tmin warm bias.
+
+`cv.py` now picks the epoch count by leave-one-year-out cross-validation over 2011–2014, and the final
+models train on 2010–2013 for exactly that long:
+
+| Epochs | 10% | 25% | 50% | 100% |
+|---|---|---|---|---|
+| From scratch | 4 | 2 | 1 | 5 |
+| 1→3 | 3 | 2 | 2 | 2 |
+| 1→2→3 | 3 | 2 | 2 | 2 |
+
+Effect on the 2015–2016 test scores (day 1, all training months, 3 seeds):
+
+| Model | Tmax, stopped on 2014 | Tmax, cross-validated | Tmin, stopped on 2014 | Tmin, cross-validated |
+|---|---|---|---|---|
+| From scratch | 2.37 ± 0.49 | 2.18 ± 0.16 | 1.93 ± 0.50 | 2.01 ± 0.43 |
+| 1→3 | 1.47 ± 0.04 | 1.45 ± 0.03 | 1.30 ± 0.17 | 1.15 ± 0.05 |
+| 1→2→3 | 1.52 ± 0.08 | 1.49 ± 0.06 | 1.38 ± 0.26 | 1.16 ± 0.08 |
+
+The test years are not used in the selection, but the procedure was changed after the first test scores had
+been seen.
 
 ## SJCET data handling
 
@@ -118,24 +147,27 @@ validation 2014 and test 2015–2016.
 
 ## Results
 
-SJCET test period 2015–2016, all training months, RMSE (from `outputs/metrics.json`):
+SJCET test period 2015–2016, all training months, RMSE, mean over three seeds (from `outputs/metrics.json`):
 
 | Model | Tmax °C day 1 | Tmin °C day 1 | Rain mm day 1 | Rain/no-rain acc. day 1 | Tmax °C day 6 | Tmin °C day 6 |
 |---|---|---|---|---|---|---|
-| GNN from scratch (SJCET only) | 2.17 | 1.72 | 20.8 | 0.63 | 1.85 | 1.43 |
-| GNN pretrained 1→3 | **1.42** | 1.10 | 20.9 | 0.63 | **1.55** | 1.25 |
-| GNN pretrained 1→2→3 | 1.43 | 1.08 | **20.8** | 0.64 | 1.58 | **1.21** |
-| XGBoost (station + nearest grid) | 1.48 | **1.04** | 21.4 | 0.54 | 1.67 | 1.26 |
-| Climatology | 1.92 | 1.24 | 21.4 | 0.51 | 1.89 | 1.23 |
-| Persistence ("same as today") | 1.12 | 0.90 | 30.1 | 0.75 | 1.71 | 1.33 |
+| GNN from scratch (SJCET only) | 2.18 | 2.01 | 20.7 | 0.63 | 2.05 | 1.53 |
+| GNN pretrained 1→3 | 1.45 | 1.15 | 20.7 | 0.62 | **1.61** | 1.29 |
+| GNN pretrained 1→2→3 | 1.49 | 1.16 | **20.6** | 0.63 | 1.67 | 1.29 |
+| XGBoost (station + nearest grid) | 1.47 | 1.04 | 21.4 | 0.55 | 1.66 | 1.26 |
+| Climatology | 1.92 | 1.24 | 21.4 | 0.51 | 1.89 | **1.23** |
+| Persistence ("same as today"), fewer days | **1.12** | **0.90** | 30.1 | **0.75** | 1.71 | 1.33 |
 
-- **Pretraining makes SJCET learnable from little data.** With 10% of its training months
-  (day 1, mean of 3 seeds), pretrained models reach Tmax 2.0–2.1 / Tmin 2.1–2.5 °C, against
-  2.6 / 3.7 °C from scratch.
+- **Pretraining is a large, significant gain** over training from scratch at every lead day (block bootstrap).
+- **It makes SJCET learnable from little data.** With 10% of its training months, pretrained models reach
+  Tmax 1.8–1.9 / Tmin 1.3–1.4 °C, against 2.3 / 1.4 °C for XGBoost and 4.4 / 3.2 °C from scratch (where one
+  seed diverges).
+- **With all the data the GNN is level with XGBoost**, not better: no difference is significant on all test days.
+  On Tmin it is no better than climatology either.
+- **Stage 2 does not help at full data.** 1→2→3 is 0.03–0.06 °C worse than 1→3 on Tmax and equal on Tmin.
 - **Persistence is hard to beat on temperature at day 1.** The register holds whole degrees and
-  the max thermometer often repeats for weeks, so "tomorrow = today" is very strong. By day 6
-  the pretrained GNNs are ahead of it. Persistence can only be scored on days that follow a
-  reading, so it covers fewer days.
+  its readings often repeat, so "tomorrow = today" is very strong. From day 4 the pretrained GNNs are level
+  with it. Persistence can only be scored on days that follow a reading, so it covers fewer days (359 of 483).
 - **RH is not meaningful at SJCET.** It is derived from the tmean output, but the register has
   no true daily mean, only (Tmax + Tmin) / 2 from fewer days. The tmean output is biased by
   about −2.3 °C.
@@ -161,7 +193,8 @@ The web app's **Refresh with latest data** button runs this script.
 
 | Path | Contents |
 |---|---|
-| `outputs/metrics.json` | All models: overall, per lead day, ablation, per season |
+| `outputs/metrics.json` | All models: overall, per lead day and per season (means over seeds), ablation, significance tests |
+| `outputs/cv_epochs.json` | Stage-3 epoch counts chosen by `cv.py`, with the loss curve of every fold |
 | `outputs/ablation.csv` | Every stage-3 run × fraction × seed × lead day |
 | `outputs/baselines.json` | Baseline scores |
 | `outputs/graph.json` | Nodes and edges for the frontend map |

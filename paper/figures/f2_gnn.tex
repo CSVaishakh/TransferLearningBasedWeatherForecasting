@@ -1,0 +1,30 @@
+% F2 --- WeatherGNN architecture (single column)
+\begin{figure}[tb]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  font=\scriptsize,
+  blk/.style={draw, rounded corners=1.5pt, thick, fill=black!3, align=center,
+              minimum height=1.0cm, text width=1.45cm},
+  io/.style={draw, rounded corners=1.5pt, fill=white, align=center,
+             minimum height=1.0cm, text width=1.55cm},
+  flow/.style={-{Latex[length=1.5mm]}, thick}
+]
+\node[io] (x) at (0,0) {Node inputs\\7\,d $\times$ 9 vars\\+ mask, static};
+\node[blk, right=0.3cm of x] (enc) {Encoder\\MLP $\to$ 128};
+\node[blk, right=0.3cm of enc, text width=2.0cm, minimum height=1.35cm] (proc)
+  {\textbf{$\times$4 blocks}\\LN $\to$ GATv2\\(4 heads, edges)\\LN $\to$ FFN\\residual};
+\node[blk, right=0.3cm of proc] (dec) {Decoder\\MLP $\to$\\6 leads $\times$ 6};
+\node[io, right=0.3cm of dec] (y) {Tmax, Tmin,\\rain, Tmean,\\$T_d$, P(rain)};
+\draw[flow] (x) -- (enc); \draw[flow] (enc) -- (proc);
+\draw[flow] (proc) -- (dec); \draw[flow] (dec) -- (y);
+\node[io, below=0.35cm of proc, text width=2.6cm, minimum height=0.5cm] (g)
+  {Graph: 1{,}069 nodes, $k=8$};
+\draw[flow] (g) -- (proc);
+\end{tikzpicture}%
+}
+\caption{Encode--process--decode architecture of the forecasting network. All
+six lead days are decoded at once; relative humidity is derived from the
+forecast mean temperature and dewpoint.}
+\label{fig:f2}
+\end{figure}

@@ -48,3 +48,11 @@ Report/*.nls
 Report/*.ilg
 Report/*.out
 
+
+# LaTeX build files for the IEEE paper
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.out

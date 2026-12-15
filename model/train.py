@@ -10,6 +10,14 @@ Stage 2: + GSOD stations (except the held-out local station); loss on the Kerala
 Stage 3: + the local station (stand-in for SJCET), loss on it only, trained on a
          `fraction` of its training months.
 Writes outputs/runs/<run-id>/{best.pt, log.csv, result.json}.
+
+Stage-3 model selection. Early stopping on the single validation year (2014) is
+unreliable here: 2014 is atypical in the register (Tmax only 1.7 degC above the nearest
+reanalysis node, against 2.4-6.2 in 2010-13), so the val loss is lowest at epoch 1-2,
+before the pretrained model's Tmin warm bias is gone, and the chosen checkpoint varies
+by seed. Instead the epoch count is chosen by
+leave-one-year-out cross-validation over 2011-2014 (cv.py, `--cv-year`), and the
+final model trains for exactly that many epochs (`--stop-at`), with no early stopping.
 """
 import argparse
 import json
@@ -22,11 +30,12 @@ import pandas as pd
 import torch
 from torch_geometric.utils import k_hop_subgraph
 
-from wx import CFG, H, NOUT, NREG, OUTS, RAIN, Data, WeatherGNN, batch_graph, load_weights, loss_fn, metrics
+from wx import CFG, H, K, NOUT, NREG, OUTS, RAIN, Data, WeatherGNN, batch_graph, load_weights, loss_fn, metrics
 
 
-def stage_setup(D, stage, fraction, seed):
-    """visible [T, N]: which observations the model may see; w [N]: loss weight per node."""
+def stage_setup(D, stage, fraction, seed, cv_year=None):
+    """visible [T, N]: which observations the model may see; w [N]: loss weight per node.
+    cv_year (stage 3): that year's local observations are held out of training."""
     vis = np.ones((D.T, D.N), bool)
     w = np.zeros(D.N, np.float32)
     if stage == 1:
@@ -41,6 +50,9 @@ def stage_setup(D, stage, fraction, seed):
     else:
         a, b = (pd.Timestamp(s) for s in CFG["splits"]["train"])
         in_train = (D.dates >= a) & (D.dates <= b)
+        if cv_year is not None:
+            in_train &= D.dates.year != cv_year
+            vis[np.asarray(D.dates.year == cv_year), D.local] = False
         has = D.mask[:, D.local, D.ti].any(1)
         months = pd.PeriodIndex(D.dates, freq="M")
         avail = np.unique(months[in_train & has])
@@ -53,9 +65,14 @@ def stage_setup(D, stage, fraction, seed):
     return vis, w, None, None
 
 
-def days_for(D, split, vis, w):
-    """Days with at least one weighted, visible target on any of the H lead days."""
-    ts = D.split_days(split)
+def days_for(D, split, vis, w, year=None):
+    """Days with at least one weighted, visible target on any of the H lead days.
+    year: instead of a config split, the days whose H lead days all lie in that year."""
+    if year is None:
+        ts = D.split_days(split)
+    else:
+        t = np.arange(K - 1, D.T - H)
+        ts = t[np.asarray((D.dates[t + 1].year == year) & (D.dates[t + H].year == year))]
     leads = ts[:, None] + np.arange(1, H + 1)[None]                     # [B, H]
     tgt = D.mask[leads][..., D.ti].any(-1) & vis[leads] & (w > 0)[None, None]
     return ts[tgt.any((1, 2))]
@@ -101,6 +118,10 @@ def main():
     ap.add_argument("--batch", type=int, default=16)
     ap.add_argument("--lr", type=float, default=None)
     ap.add_argument("--patience", type=int, default=4)
+    ap.add_argument("--stop-at", type=int, default=None,
+                    help="stage 3: train exactly this many epochs of the --epochs schedule, keep the last (no early stopping)")
+    ap.add_argument("--cv-year", type=int, default=None,
+                    help="stage 3 cross-validation: hold out this year's local data, log its loss per epoch, no test eval")
     ap.add_argument("--freeze", type=int, default=0, help="freeze encoder + first N conv layers")
     ap.add_argument("--hidden", type=int, default=128)
     ap.add_argument("--layers", type=int, default=4)
@@ -115,10 +136,10 @@ def main():
     torch.manual_seed(a.seed)
     np.random.seed(a.seed)
     torch.set_num_threads(8)
-    out = OUTS / "runs" / a.run_id
+    out = OUTS / ("cv" if a.cv_year else "runs") / a.run_id
     out.mkdir(parents=True, exist_ok=True)
     D = Data()
-    vis, w, n_months, n_avail = stage_setup(D, a.stage, a.fraction, a.seed)
+    vis, w, n_months, n_avail = stage_setup(D, a.stage, a.fraction, a.seed, a.cv_year)
     if a.stage == 3:  # only the local node is scored: its `layers`-hop neighbourhood gives identical outputs
         sub, ei_s, _, emask = k_hop_subgraph(D.local, a.layers, D.edge_index, relabel_nodes=True, num_nodes=D.N)
         sub = sub.numpy()
@@ -128,6 +149,11 @@ def main():
         if a.clim_fill:
             print(f"climatology fill from {D.set_local_clim(vis)} visible training days", flush=True)
     tr, va, te = (days_for(D, s, vis, w) for s in ("train", "val", "test"))
+    vis_va = vis
+    if a.cv_year:  # validate on the held-out year, its local inputs visible
+        vis_va = vis.copy()
+        vis_va[np.asarray(D.dates.year == a.cv_year), D.local] = True
+        va = days_for(D, None, vis_va, w, year=a.cv_year)
     # stage 3: evaluate the local station on all val/test days where it has observations
     print(f"stage {a.stage} | train {len(tr)} val {len(va)} test {len(te)} days"
           + (f" | local months {n_months}/{n_avail}" if n_months else ""), flush=True)
@@ -146,7 +172,7 @@ def main():
     wt = torch.from_numpy(w)
 
     def run_loss(ts, train):
-        x, y, m = D.batch(ts, vis)
+        x, y, m = D.batch(ts, vis if train else vis_va)
         B = x.shape[0]
         e, at = batch_graph(ei, ea, B, D.N)
         pred = model(x.view(B * D.N, -1), e, at)
@@ -176,6 +202,12 @@ def main():
             vl = float(np.mean([run_loss(va[i:i + 32], False).item() for i in range(0, len(va), 32)]))
         log.append({"epoch": ep, "train_loss": float(np.mean(tl)), "val_loss": vl, "sec": round(time.time() - t0, 1)})
         print(f"ep {ep:2d} train {log[-1]['train_loss']:.4f} val {vl:.4f} ({log[-1]['sec']} s)", flush=True)
+        if a.stop_at or a.cv_year:  # fixed epoch count: keep the last epoch, never stop on val
+            best = vl
+            torch.save({"model": model.state_dict(), "args": vars(a), "in_dim": D.in_dim}, out / "best.pt")
+            if ep == a.stop_at:
+                break
+            continue
         if vl < best:
             best, bad = vl, 0
             torch.save({"model": model.state_dict(), "args": vars(a), "in_dim": D.in_dim}, out / "best.pt")
@@ -185,6 +217,9 @@ def main():
                 print("early stop", flush=True)
                 break
     pd.DataFrame(log).to_csv(out / "log.csv", index=False)
+    if a.cv_year:
+        (out / "best.pt").unlink(missing_ok=True)
+        return
 
     load_weights(model, torch.load(out / "best.pt")["model"])  # also accepts older 3-target checkpoints
     # local station: in stages 1-2 it is hidden, so this is a zero-shot forecast at its location
