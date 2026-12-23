@@ -1,11 +1,12 @@
-# Shared settings for the model track. See docs/model-guide.md.
+# Shared settings for the model track. See model/README.md.
 
 sjcet: {lat: 9.727, lon: 76.727, elev: 60}   # Choondacherry; elevation approximate (m)
 
 regions:
-  india:  {north: 37, west: 68, south: 6, east: 98}   # stage-1 coarse nodes (1.0°)
-  kerala: {north: 13, west: 74, south: 8, east: 78}   # stage-2 fine nodes (0.25°)
+  india:  {north: 37, west: 68, south: 6, east: 98}   # coarse nodes, step power.coarse_step
+  kerala: {north: 13, west: 74, south: 8, east: 78}   # fine nodes, step power.fine_step
 
+# Not used by the current pipeline: only data/download_era5.py reads this block.
 era5:
   dataset: derived-era5-single-levels-daily-statistics
   years: [1990, 2025]

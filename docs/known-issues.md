@@ -1,0 +1,48 @@
+# Known issues and open work
+
+Reviewed 2026-12-23.
+
+## Risks
+
+- **The transcripts have no copy in git.** `digitization/work/transcripts/` is hand-made and ignored by `.gitignore`.
+  Losing the laptop loses the digitization. See [what to back up](reproducibility.md#back-up-what-cannot-be-rebuilt).
+- **No automated tests or CI.** Checks are manual ([list](development.md#checking-a-change)).
+
+## Limits of the results
+
+- **The GNN does not beat XGBoost** with all the data, or persistence on day 1.
+- **The choice of cross-validation was made after seeing test scores.** The test years are not used in the selection
+  itself. The paper says so; keep that statement.
+- **The register is coarse.** Whole degrees, and a maximum thermometer that sticks: 19% of Tmax and 45% of Tmin test
+  days are in runs of five or more equal readings. This flatters persistence.
+- **Rain is weakly predictable** at a single gauge (62–63% rain/no-rain accuracy on day 1).
+- **Humidity at SJCET is unreliable**, because the register has no true daily mean temperature.
+- **Live forecasts are weaker than the headline scores.** With no SJCET readings after 2016, day-1 Tmax error for 1→3
+  rises from 1.45 to 2.02 °C. NOAA stations often have no recent data either.
+
+## Data
+
+- **Phone photos (289) are not transcribed.** They cover January 2017 onwards.
+- **19 of 78 months** do not match the written rain total; their rain values are marked `suspect` and not used in training.
+- **November and December 2012** have no daily entries.
+- **No second reader** has checked a sample of the transcripts, so the error rate is unknown.
+
+## Code
+
+- **Climatology-fill runs are incomplete and not comparable.** Only `s123c_f0.1_s0` finished, and it used early stopping
+  on 2014. It still appears in the ablation in `metrics.json` and on the Results page.
+- **`run_all.sh` does not reproduce `s1` and `s12` exactly** ([details](reproducibility.md#how-the-current-checkpoints-were-made)).
+- **Model labels are repeated** in Python, the API and the web app and must match exactly
+  ([list](../AGENTS.md#change-one-change-the-other)).
+- **`live.py` parses GSOD separately from `build_dataset.py`** and skips its range checks.
+- **Two saturation-pressure formulas:** 17.67/243.5 in digitization and `build_dataset.py`, 17.62/243.12 in `wx.rh_from`.
+  The difference is negligible, and unifying them would change published numbers.
+- **The Review Tool** is a placeholder until something writes `cells.csv`.
+- **Unused but kept:** `download_era5.py` with the `era5` block in `config.yaml`, and the OCR and GloSAT scripts.
+- **The web bundle is one 890 KB file.** Fine locally; split it before hosting.
+
+## Repository
+
+- **Stale branches.** Four feature branches and five `backup-pre-rewrite-*` branches exist locally and on GitHub.
+  All are fully contained in `main`.
+- **The Phase 1 report has older numbers** than the README and paper. This is deliberate.

@@ -16,6 +16,7 @@ uv sync
 
 # Data
 uv run python data/download_power.py      # NASA POWER for every grid node, ~1 h, resumable -> raw/power/
+uv run python data/download_gsod.py       # NOAA stations, about an hour, resumable -> raw/gsod/
 uv run python data/build_dataset.py       # stack grid + stations + SJCET into processed/dataset.npz
 
 # Training and evaluation (the full experiment, several hours on CPU, resumable)
@@ -36,10 +37,11 @@ after changing the data. The web app ([../frontend](../frontend/README.md)) read
 | Path | Contents | How to get it |
 |---|---|---|
 | `raw/power/` | NASA POWER daily point data, 1990–2025 | `data/download_power.py` |
-| `raw/gsod/kerala/<year>/<id>.csv`, `kerala_stations.csv`, `isd-history.csv` | NOAA GSOD files for the 6 stations | Copied from the NOAA GSOD archive (`../Dataset/`) |
+| `raw/gsod/kerala/<year>/<id>.csv`, `kerala_stations.csv`, `isd-history.csv` | NOAA GSOD files for the Kerala box (6 stations are used) | `data/download_gsod.py` |
 | `../data/sjcet/sjcet_daily.csv` | The digitized SJCET register | `../digitization/assemble.py` |
 
-None of these are in git.
+None of these are in git. File formats: [docs/data-contracts.md](../docs/data-contracts.md). How the current
+checkpoints were trained, and what to rebuild after a change: [docs/reproducibility.md](../docs/reproducibility.md).
 
 ## Files
 
@@ -48,6 +50,7 @@ None of these are in git.
 | [config.yaml](config.yaml) | Regions, grid steps, variables, train/val/test splits, `horizon`, the local target node |
 | [wx.py](wx.py) | Shared code: dataset loading, the `WeatherGNN` model, loss, metrics, RH formula |
 | [data/download_power.py](data/download_power.py) | Downloads NASA POWER for every grid node |
+| [data/download_gsod.py](data/download_gsod.py) | Downloads NOAA GSOD files and the station list for the Kerala box |
 | [data/download_era5.py](data/download_era5.py) | ERA5 download from Copernicus CDS (not used, see below) |
 | [data/build_dataset.py](data/build_dataset.py) | Builds the node array and k-NN graph -> `processed/dataset.npz` |
 | [train.py](train.py) | Trains one stage (`--stage 1/2/3`, `--init`, `--fraction`, `--seed`, `--run-id`; stage 3 also `--stop-at`, `--cv-year`) |
@@ -58,9 +61,9 @@ None of these are in git.
 | [export.py](export.py) | Collects all runs into `outputs/metrics.json`, `graph.json` and figures |
 | [predict.py](predict.py) | Replay forecasts for past issue dates |
 | [live.py](live.py) | Live forecast from the newest NASA POWER and GSOD data |
-| [run_all.sh](run_all.sh) | Full experiment: data, baselines, stages 1–2, stage-3 ablation, export |
-| [run_stage3.sh](run_stage3.sh) | Reruns baselines + stage-3 ablation + export from existing `s1`/`s12` checkpoints (~2 h) |
-| [run_climfill.sh](run_climfill.sh) | Stage-3 runs with SJCET climatology fed in place of missing readings |
+| [run_all.sh](run_all.sh) | Full experiment: dataset, stages 1–2, then `run_stage3.sh` |
+| [run_stage3.sh](run_stage3.sh) | Everything after stage 2, from existing `s1`/`s12` checkpoints: baselines, `run_stage3_cv.sh`, analysis, export, replay forecasts |
+| [run_climfill.sh](run_climfill.sh) | Side experiment (incomplete): stage-3 runs with SJCET climatology fed in place of missing readings. Stops early on 2014, so not comparable with the main ablation |
 
 ## Changes from the original plan
 

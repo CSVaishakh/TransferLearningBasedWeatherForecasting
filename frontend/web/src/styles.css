@@ -1,4 +1,4 @@
-/* Design tokens (docs/frontend-requirements.md §5.4). Same colour = same variable on every page. */
+/* Design tokens. Same colour = same variable on every page. */
 :root {
   --bg: #f3f7fc;
   --surface: #ffffff;

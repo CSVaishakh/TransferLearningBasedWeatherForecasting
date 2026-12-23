@@ -7,7 +7,7 @@
 Stage 1: reanalysis (NASA POWER) nodes only, loss on all of them.
 Stage 2: + GSOD stations (except the held-out local station); loss on the Kerala
          fine grid and stations.
-Stage 3: + the local station (stand-in for SJCET), loss on it only, trained on a
+Stage 3: + the local station (SJCET), loss on it only, trained on a
          `fraction` of its training months.
 Writes outputs/runs/<run-id>/{best.pt, log.csv, result.json}.
 

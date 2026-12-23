@@ -1,4 +1,4 @@
-"""Model results: metrics (§5), graph (§6) and test-period predictions."""
+"""Model results: metrics (docs/data-contracts.md §5), graph (§6) and test-period predictions."""
 import numpy as np
 import pandas as pd
 from fastapi import APIRouter, HTTPException

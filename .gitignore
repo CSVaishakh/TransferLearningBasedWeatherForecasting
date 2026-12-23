@@ -47,7 +47,7 @@ Report/*.nlo
 Report/*.nls
 Report/*.ilg
 Report/*.out
-
+Report/individual/
 
 # LaTeX build files for the IEEE paper
 paper/*.aux

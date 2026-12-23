@@ -62,7 +62,7 @@ SJCET_MODEL_OUT=../../model/outputs_h1 uv run uvicorn main:app --port 8000
 | `model/outputs/runs/<run>/local_test_pred.npz` | `model/train.py` | Forecast-vs-observed charts empty |
 | `data/sjcet/cells.csv` | not produced yet | Review Tool shows an empty state |
 
-All paths are set in [api/paths.py](api/paths.py).
+All paths are set in [api/paths.py](api/paths.py). File formats: [docs/data-contracts.md](../docs/data-contracts.md).
 
 ## API endpoints
 
@@ -91,7 +91,7 @@ Routes live in [api/routes/](api/routes/).
 | History | [History.tsx](web/src/pages/History.tsx) | Coverage heatmap, daily readings (suspect values hollow) with a year range and variable toggles, monthly/annual rainfall, annual temperature means, CSV download. |
 | Results | [Results.tsx](web/src/pages/Results.tsx) | Error vs lead time, live-like test (SJCET inputs hidden), error vs amount of SJCET data, model table, forecast vs observed, error by season. Variable and lead-day pickers at the top. |
 | Review Tool | [Review.tsx](web/src/pages/Review.tsx) | Empty state until OCR'd cells exist. The 2010–2016 register was transcribed by hand. |
-| About | [About.tsx](web/src/pages/About.tsx) | Pipeline and data sources. Team names are not filled in yet. |
+| About | [About.tsx](web/src/pages/About.tsx) | Pipeline, model, data sources and team. |
 
 Step-by-step instructions for using each page are in the [root README](../README.md#using-the-app).
 

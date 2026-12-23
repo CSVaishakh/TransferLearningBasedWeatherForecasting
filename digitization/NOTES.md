@@ -5,7 +5,7 @@ raw material for the report's "challenges" section.
 
 ## Method used for July 2010 – December 2016 (the clean scans)
 
-The OCR route in the guide could not be run on this machine. There is no CUDA GPU
+The originally planned OCR route could not be run on this machine. There is no CUDA GPU
 to fine-tune TrOCR, Docker isn't reachable from WSL (so GloSAT can't run), and
 zero-shot TrOCR is only ~33% exact. Instead, every page of
 `About/Dataset/Main/July2010-Dec2016.pdf` was rendered at 200 dpi and **transcribed by
@@ -20,7 +20,7 @@ uv run python check_transcripts.py   # per-page: calendar, ranges, wet<=dry, min
 uv run python assemble.py            # -> ../data/sjcet/sjcet_daily.csv, work/pages.csv, work/qc_report.csv
 ```
 
-The transcripts double as **OCR training labels** (guide step 6) once cells are
+The transcripts double as **OCR training labels** once cells are
 cropped. Every cell's true text is known, so a fine-tuned OCR model can be trained
 and scored against them later.
 
@@ -58,7 +58,7 @@ and scored against them later.
 | `x.5` readings (e.g. 24.5) | kept |
 
 Rain is converted cm → mm (×10). RH is computed from dry/wet bulb with the
-Stevenson-screen psychrometer formula (guide §11). Its median is ~92% and its
+Stevenson-screen psychrometer formula. Its median is ~92% and its
 range 57–100%.
 
 ## Oddities found

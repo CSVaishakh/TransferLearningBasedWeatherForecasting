@@ -1,4 +1,4 @@
-"""The digitized SJCET register (data-contracts §1)."""
+"""The digitized SJCET register (docs/data-contracts.md §1)."""
 import pandas as pd
 from fastapi import APIRouter, HTTPException, Query
 

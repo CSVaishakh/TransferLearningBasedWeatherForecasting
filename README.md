@@ -73,6 +73,8 @@ Guide: Ms. Neethu Tom, Assistant Professor, Department of Artificial Intelligenc
 
 ```
 .
+├── AGENTS.md           # project context for AI agents and new contributors (CLAUDE.md imports it)
+├── docs/               # architecture, file formats, reproducibility, development guide, known issues
 ├── start.sh            # one command to start the web app (API + frontend)
 ├── digitization/       # turning the paper register into data/sjcet/sjcet_daily.csv
 ├── model/              # data download, graph building, staged GNN training, forecasts
@@ -82,18 +84,20 @@ Guide: Ms. Neethu Tom, Assistant Professor, Department of Artificial Intelligenc
 ├── Report/             # Phase 1 report: LaTeX source, figures, thesis.pdf
 ├── paper/              # IEEE paper: LaTeX source, figures, paper.pdf
 ├── data/sjcet/         # the digitized register (not in git)
-├── Dataset/            # NOAA GSOD daily files 1929–2025 (not in git)
+├── Dataset/            # full NOAA GSOD archive, 26 years (not in git, not read by any code)
 └── About/              # scans, photos, review slides, papers (not in git)
 ```
 
+New here? Start with [AGENTS.md](AGENTS.md) for a one-page overview, or the [documentation index](docs/README.md).
 Each part has its own README:
 
 | Part | README | Python env |
 |---|---|---|
-| Digitization | [digitization/NOTES.md](digitization/NOTES.md) | `digitization/` (uv) |
+| Digitization | [digitization/README.md](digitization/README.md), [NOTES.md](digitization/NOTES.md) | `digitization/` (uv) |
 | Model | [model/README.md](model/README.md) | `model/` (uv, PyTorch CPU) |
 | Web app | [frontend/README.md](frontend/README.md) | `frontend/api/` (uv) + Node for `frontend/web/` |
 | Report | [Report/README.md](Report/README.md) | LaTeX (`latexmk`) |
+| Paper | [paper/README.md](paper/README.md) | LaTeX (`latexmk`) |
 
 Datasets, model outputs and checkpoints are kept out of git (see [.gitignore](.gitignore)).
 To run the app on a fresh clone, copy `data/sjcet/` and `model/outputs/` over from a machine that
@@ -233,12 +237,16 @@ uv run python assemble.py
 cd ../model
 uv sync
 uv run python data/download_power.py   # ~1 h, resumable
+uv run python data/download_gsod.py    # NOAA stations, about an hour, resumable
 ./run_all.sh                           # resumable; SEEDS="0" ./run_all.sh is quicker
 uv run python live.py                  # today's live forecast
 
 # 3. Start the app
 cd .. && ./start.sh
 ```
+
+What must be backed up, and how the current checkpoints were trained:
+[docs/reproducibility.md](docs/reproducibility.md).
 
 ---
 
@@ -256,6 +264,8 @@ is kept in case it is needed later.
 ---
 
 ## Status and limitations
+
+The main points; the full list is in [docs/known-issues.md](docs/known-issues.md).
 
 - **Phone photos from 2017 onwards are not transcribed yet**, so the register (and the model's
   SJCET training data) ends in December 2016. The live forecast relies on regional data only.

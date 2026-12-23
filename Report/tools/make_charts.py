@@ -1,5 +1,5 @@
 """Charts for the report, computed from model/outputs/metrics.json (copied to data/)
-and the digitized register data/sjcet_daily.csv when present."""
+and the digitized register ../data/sjcet/sjcet_daily.csv when present."""
 import json, pathlib
 import matplotlib
 matplotlib.use("Agg")
@@ -57,7 +57,7 @@ fig.legend(h, l, loc="lower center", ncol=5, frameon=False, fontsize=8.5, bbox_t
 fig.tight_layout(rect=(0, 0.08, 1, 1)); fig.savefig(FIG / "data_efficiency.png"); plt.close(fig)
 
 # 3. Register coverage per year
-csv = ROOT / "data" / "sjcet_daily.csv"
+csv = ROOT.parent / "data" / "sjcet" / "sjcet_daily.csv"
 if csv.exists():
     d = pd.read_csv(csv, parse_dates=["date"])
     obs = d[d[["dry_bulb_c", "tmax_c", "rain_mm"]].notna().any(axis=1)]

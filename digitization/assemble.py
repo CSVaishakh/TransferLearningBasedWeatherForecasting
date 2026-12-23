@@ -1,4 +1,4 @@
-"""Assemble hand transcriptions into data/sjcet/sjcet_daily.csv (data-contracts §1).
+"""Assemble hand transcriptions into data/sjcet/sjcet_daily.csv (docs/data-contracts.md §1).
 
     uv run python assemble.py
 

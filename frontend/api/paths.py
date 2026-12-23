@@ -12,7 +12,7 @@ MODEL_OUT = Path(os.environ.get("SJCET_MODEL_OUT", MODEL_DIR / "outputs"))  # e.
 FORECASTS = MODEL_OUT / "forecasts"
 RUNS = MODEL_OUT / "runs"
 
-DEFAULT_MODEL = "s123_f1.0_s0"
+DEFAULT_MODEL = "s123_f1.0_s0"  # keep in step with DEFAULT_RUN in model/wx.py
 MODEL_LABELS = {
     "s123_f1.0_s0": "GNN, Region → Stations → SJCET (1→2→3)",
     "s13_f1.0_s0": "GNN, Region → SJCET (1→3)",

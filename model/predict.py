@@ -1,4 +1,4 @@
-"""Forecast for the next H days (config `horizon`) at the local station in the data-contracts §4 JSON format (replay mode).
+"""Forecast for the next H days (config `horizon`) at the local station in the docs/data-contracts.md §4 JSON format (replay mode).
 
     uv run python predict.py 2015-07-10                 # print one forecast
     uv run python predict.py --export                   # write outputs/forecasts/<date>.json for the test period
@@ -15,9 +15,8 @@ import torch
 
 from train import predict as run_model
 from train import stage_setup
-from wx import CFG, H, NREG, OUTS, RAIN, RAIN_THR, Data, WeatherGNN, load_weights, rh_from
+from wx import CFG, DEFAULT_RUN, H, NREG, OUTS, RAIN, RAIN_THR, Data, WeatherGNN, load_weights, rh_from
 
-DEFAULT_RUN = "s123_f1.0_s0"
 _cache = {}
 
 

@@ -21,6 +21,7 @@ NOUT = NREG + 1                        # outputs per lead day
 H = int(CFG.get("horizon", 1))         # lead days t+1 .. t+H; the decoder emits H * NOUT values per node
 RAIN = TARGETS.index("rain")
 RAIN_THR = 2.5                         # IMD rainy-day threshold
+DEFAULT_RUN = "s123_f1.0_s0"           # model behind the app; keep in step with frontend/api/paths.py
 
 
 class Data:

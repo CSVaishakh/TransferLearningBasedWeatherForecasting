@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Stage-3 runs with the SJCET climatology fill (train.py --clim-fill), same fractions/seeds as
-# run_stage3.sh, for the pretrained 1->2->3 model and the from-scratch model. Then export.
+# Side experiment: stage-3 runs with the SJCET climatology fill (train.py --clim-fill) for the
+# pretrained 1->2->3 model and the from-scratch model. Then export.
+# These runs still stop early on the 2014 validation year, not at the cross-validated epoch
+# count of run_stage3_cv.sh, so their scores are not directly comparable with the main ablation.
 #   ./run_climfill.sh            (resumable: finished runs are skipped)
 set -euo pipefail
 cd "$(dirname "$0")"

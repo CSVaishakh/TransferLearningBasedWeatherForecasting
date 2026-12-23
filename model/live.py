@@ -8,7 +8,7 @@ stations, build the 7-day input window ending on the last day POWER has complete
 and run the fine-tuned model. The SJCET register has no readings after 2016, so the
 SJCET node's own inputs are empty (the model saw such gaps on every weekend/holiday).
 
-Writes outputs/forecasts/live.json (data-contracts §4 plus `mode`, `data_through`
+Writes outputs/forecasts/live.json (docs/data-contracts.md §4 plus `mode`, `data_through`
 and `recent`: the last 14 days of reanalysis at SJCET for context).
 """
 import argparse
@@ -26,7 +26,7 @@ from torch_geometric.utils import k_hop_subgraph
 
 from train import predict as run_model
 from train import stage_setup
-from wx import CFG, H, K, NREG, OUTS, RAIN, RAIN_THR, Data, WeatherGNN, load_weights, rh_from
+from wx import CFG, DEFAULT_RUN, H, K, NREG, OUTS, RAIN, RAIN_THR, Data, WeatherGNN, load_weights, rh_from
 
 POWER_URL = ("https://power.larc.nasa.gov/api/temporal/daily/point?parameters={params}"
              "&community=AG&longitude={lon}&latitude={lat}&start={start}&end={end}&format=JSON")
@@ -76,7 +76,7 @@ def fetch_gsod(sid, years):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", default="s123_f1.0_s0")
+    ap.add_argument("--run", default=DEFAULT_RUN)
     ap.add_argument("--init", default=None, help="checkpoint path (default outputs/runs/<run>/best.pt)")
     ap.add_argument("--workers", type=int, default=6)
     a = ap.parse_args()

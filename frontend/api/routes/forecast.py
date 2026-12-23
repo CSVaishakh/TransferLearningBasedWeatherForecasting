@@ -1,4 +1,4 @@
-"""Forecasts (data-contracts §4): replay forecasts precomputed by model/predict.py --export,
+"""Forecasts (docs/data-contracts.md §4): replay forecasts precomputed by model/predict.py --export,
 and the live forecast written by model/live.py."""
 import subprocess
 import threading
@@ -42,7 +42,10 @@ def forecast_range(start: str = Query(..., alias="from"), end: str = Query(..., 
                    model: str = DEFAULT_MODEL):
     """Every forecast issued between `from` and `to` (inclusive); missing issue dates are skipped."""
     _check_model(model)
-    d, stop, out = date.fromisoformat(start), date.fromisoformat(end), []
+    try:
+        d, stop, out = date.fromisoformat(start), date.fromisoformat(end), []
+    except ValueError:
+        raise HTTPException(400, "from and to must be YYYY-MM-DD dates")
     if (stop - d).days > 400:
         raise HTTPException(400, "range too long (max 400 days)")
     while d <= stop:
