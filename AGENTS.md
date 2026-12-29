@@ -7,7 +7,7 @@ Details live in the documents linked from each section.
 
 A final-year B.Tech project at SJCET Palai, Kerala (Department of AI & DS). It has two halves:
 
-1. **Digitize** the college's handwritten weather register (July 2010 – December 2016 so far).
+1. **Digitize** the college's handwritten weather register (July 2010 – June 2022 so far).
 2. **Forecast** weather at SJCET 6 days ahead with a graph neural network trained in stages:
    regional reanalysis (1) → NOAA stations (2) → the small SJCET record (3).
 
@@ -19,7 +19,7 @@ This is research code run on one laptop, not a production service.
 
 | Path | What | Docs |
 |---|---|---|
-| `digitization/` | Transcripts → `data/sjcet/sjcet_daily.csv`; OCR experiments (not in use) | [README](digitization/README.md), [NOTES](digitization/NOTES.md) |
+| `digitization/` | Transcripts → `data/sjcet/sjcet_daily_v2.csv`; OCR experiments (not in use) | [README](digitization/README.md), [NOTES](digitization/NOTES.md) |
 | `model/` | Downloads, graph, GNN training, baselines, analysis, forecasts | [README](model/README.md) |
 | `frontend/api/` | FastAPI; serves files from disk | [README](frontend/README.md) |
 | `frontend/web/` | React + Vite + TypeScript app | [README](frontend/README.md) |
@@ -37,8 +37,8 @@ and any `*.csv`, `*.npz`, `*.pt`. If something looks missing, check this list be
 ## Data flow
 
 ```
-register scans ─(typed by hand)→ digitization/work/transcripts/mNN.csv
-   └ assemble.py → data/sjcet/sjcet_daily.csv ─┐
+scans + photos ─(typed by hand)→ digitization/work/transcripts_v2/mYYYYMM.csv
+   └ assemble.py → data/sjcet/sjcet_daily_v2.csv ┐
 NASA POWER ─ download_power.py → model/raw/power ─┼ build_dataset.py → model/processed/{dataset.npz,nodes.csv,graph.pt}
 NOAA GSOD ── download_gsod.py  → model/raw/gsod ──┘        │
                          train.py (s1 → s12 → stage-3 runs), baselines.py → model/outputs/
@@ -55,7 +55,7 @@ Each Python part is its own [uv](https://docs.astral.sh/uv/) project; run from i
 ```bash
 ./start.sh                                            # run the app
 cd digitization && uv run python check_transcripts.py # validate transcripts (seconds)
-cd digitization && uv run python assemble.py          # rebuild sjcet_daily.csv (seconds)
+cd digitization && uv run python assemble.py          # rebuild sjcet_daily_v2.csv (seconds)
 cd model && uv run python predict.py 2015-07-10       # one forecast; good smoke test (< 2 min)
 cd model && ./run_stage3.sh                           # after stages 1–2: ablation to export (hours)
 cd model && ./run_all.sh                              # everything (many hours)
@@ -93,8 +93,8 @@ Test 2015–2016, day 1, all SJCET training months, mean of 3 seeds (RMSE in °C
 
 ## Do not
 
-- **Do not delete or regenerate `digitization/work/transcripts/`.** It is hand-typed, exists only outside git
-  and cannot be rebuilt by any script.
+- **Do not delete or regenerate `digitization/work/transcripts_v2/` or `work/transcripts/`.** They are hand-typed,
+  exist only outside git and cannot be rebuilt by any script.
 - **Do not delete `model/processed/norm.json`** while keeping checkpoints: they depend on its normalisation.
 - **Do not retrain `s1`/`s12` casually.** Stage 3 starts from them, and `run_all.sh` does not reproduce them
   exactly ([why](docs/reproducibility.md#how-the-current-checkpoints-were-made)).

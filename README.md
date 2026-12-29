@@ -7,9 +7,9 @@ The college has kept a paper weather register (dry/wet bulb, max/min temperature
 but it was never digitized, and a few years of readings from one station are far too little to
 train a forecasting model on. This project does two things:
 
-1. **Digitizes the register.** The July 2010 – December 2016 scans were transcribed cell by cell,
-   checked automatically and against the written monthly rainfall totals, and assembled into
-   `data/sjcet/sjcet_daily.csv`.
+1. **Digitizes the register.** The July 2010 – June 2022 pages (scans to 2016, phone photos after) were
+   transcribed cell by cell, checked automatically and against the written monthly rainfall totals, and
+   assembled into `data/sjcet/sjcet_daily_v2.csv`.
 2. **Forecasts SJCET weather 6 days ahead with staged transfer learning.** A graph neural network
    is pretrained on 36 years of regional reanalysis over India (stage 1), then on NOAA stations
    in and around Kerala (stage 2), and finally fine-tuned on the small SJCET record (stage 3).
@@ -76,7 +76,7 @@ Guide: Ms. Neethu Tom, Assistant Professor, Department of Artificial Intelligenc
 ├── AGENTS.md           # project context for AI agents and new contributors (CLAUDE.md imports it)
 ├── docs/               # architecture, file formats, reproducibility, development guide, known issues
 ├── start.sh            # one command to start the web app (API + frontend)
-├── digitization/       # turning the paper register into data/sjcet/sjcet_daily.csv
+├── digitization/       # turning the paper register into data/sjcet/sjcet_daily_v2.csv
 ├── model/              # data download, graph building, staged GNN training, forecasts
 ├── frontend/
 │   ├── api/            # FastAPI backend: serves the files the other parts produce
@@ -135,7 +135,7 @@ At startup the script warns about anything the app cannot find:
 
 | Warning | Effect | Fix |
 |---|---|---|
-| `sjcet_daily.csv missing` | History page is empty | `cd digitization && uv run python assemble.py` |
+| `sjcet_daily_v2.csv missing` | History page is empty | `cd digitization && uv run python assemble.py` |
 | `metrics.json missing` | Results page is empty | `cd model && ./run_all.sh` |
 | `replay forecasts missing` | Replay mode is empty | `cd model && uv run python predict.py --export` |
 | `no live forecast yet` | Live mode offers a "Make one now" button | `./start.sh --refresh` |
@@ -227,7 +227,7 @@ Only needed if `data/sjcet/` or `model/outputs/` is missing or you change the da
 Run the steps in order:
 
 ```bash
-# 1. Digitized register -> data/sjcet/sjcet_daily.csv  (needs the transcripts in digitization/work/)
+# 1. Digitized register -> data/sjcet/sjcet_daily_v2.csv  (needs the transcripts in digitization/work/)
 cd digitization
 uv sync
 uv run python check_transcripts.py

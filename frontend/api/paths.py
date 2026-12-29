@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SJCET_DAILY = ROOT / "data" / "sjcet" / "sjcet_daily.csv"
+SJCET_DAILY = ROOT / "data" / "sjcet" / "sjcet_daily_v2.csv"
 CELLS = ROOT / "data" / "sjcet" / "cells.csv"
 MODEL_DIR = ROOT / "model"
 MODEL_OUT = Path(os.environ.get("SJCET_MODEL_OUT", MODEL_DIR / "outputs"))  # e.g. model/outputs_h1 to serve archived results

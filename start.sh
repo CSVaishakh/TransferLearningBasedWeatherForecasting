@@ -22,7 +22,7 @@ command -v npm >/dev/null || die "Node.js/npm is not installed"
 unset VIRTUAL_ENV  # each part uses its own .venv
 
 # --- what the app shows: produced by the digitization and model steps (not regenerated here)
-[ -f "$ROOT/data/sjcet/sjcet_daily.csv" ]           || warn "data/sjcet/sjcet_daily.csv missing: History page will be empty (run digitization/assemble.py)"
+[ -f "$ROOT/data/sjcet/sjcet_daily_v2.csv" ]        || warn "data/sjcet/sjcet_daily_v2.csv missing: History page will be empty (run digitization/assemble.py)"
 [ -f "$ROOT/model/outputs/metrics.json" ]           || warn "model/outputs/metrics.json missing: Results page will be empty (run model/run_all.sh)"
 [ -f "$ROOT/model/outputs/forecasts/index.json" ]   || warn "replay forecasts missing (run: cd model && uv run python predict.py --export)"
 

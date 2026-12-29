@@ -40,5 +40,5 @@ pdflatex thesis && makeindex thesis.nlo -s nomencl.ist -o thesis.nls && pdflatex
 ## Tools
 
 - `tools/make_charts.py` redraws the result charts in `figures/` from `data/metrics.json`,
-  and the coverage chart from `../data/sjcet/sjcet_daily.csv`. Run it with `cd model && uv run python ../Report/tools/make_charts.py`.
+  and the coverage chart from `../data/sjcet/sjcet_daily_v2.csv` (2010–2016 rows only). Run it with `cd model && uv run python ../Report/tools/make_charts.py`.
 - `tools/build_individual.sh` builds one PDF per student in `individual/`; only the declaration page differs.

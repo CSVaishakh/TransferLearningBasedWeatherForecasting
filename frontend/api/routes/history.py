@@ -11,7 +11,7 @@ _cache: dict = {}
 
 def load() -> pd.DataFrame:
     if not SJCET_DAILY.exists():
-        raise HTTPException(404, "sjcet_daily.csv not found: run digitization/assemble.py")
+        raise HTTPException(404, "sjcet_daily_v2.csv not found: run digitization/assemble.py")
     mtime = SJCET_DAILY.stat().st_mtime
     if _cache.get("mtime") != mtime:
         _cache.update(mtime=mtime, df=pd.read_csv(SJCET_DAILY, dtype={"obs_time": str}))

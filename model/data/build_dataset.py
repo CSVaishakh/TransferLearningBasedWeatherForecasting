@@ -73,7 +73,7 @@ TEMP_DOUBT = r"doubtful|ambiguous|or \d|uncertain|unreadable|obscured|overwritte
 
 
 def load_sjcet(dates):
-    """The digitized SJCET register (data/sjcet/sjcet_daily.csv) as one station node.
+    """The digitized SJCET register (data/sjcet/sjcet_daily_v2.csv) as one station node.
 
     The register is read at ~08:30 IST on date D: rain on D fell from D-1 08:30 to
     D 08:30 and the max thermometer holds the maximum of D-1, so both are moved to
@@ -83,7 +83,7 @@ def load_sjcet(dates):
     Rain read after an unread day (multi-day accumulation) is dropped.
     """
     s = CFG["sjcet"]
-    df = pd.read_csv(HERE.parent / "data" / "sjcet" / "sjcet_daily.csv", parse_dates=["date"]).set_index("date")
+    df = pd.read_csv(HERE.parent / "data" / "sjcet" / "sjcet_daily_v2.csv", parse_dates=["date"]).set_index("date")
     sus = df.qc_flag.eq("suspect")
     t_bad = sus & df.qc_note.fillna("").str.contains(TEMP_DOUBT, case=False, regex=True)
     for c in ("dry_bulb_c", "wet_bulb_c", "tmin_c", "tmax_c"):

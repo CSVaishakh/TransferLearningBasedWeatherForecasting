@@ -38,7 +38,7 @@ after changing the data. The web app ([../frontend](../frontend/README.md)) read
 |---|---|---|
 | `raw/power/` | NASA POWER daily point data, 1990–2025 | `data/download_power.py` |
 | `raw/gsod/kerala/<year>/<id>.csv`, `kerala_stations.csv`, `isd-history.csv` | NOAA GSOD files for the Kerala box (6 stations are used) | `data/download_gsod.py` |
-| `../data/sjcet/sjcet_daily.csv` | The digitized SJCET register | `../digitization/assemble.py` |
+| `../data/sjcet/sjcet_daily_v2.csv` | The digitized SJCET register (Jul 2010 – Jun 2022; only dates inside the dataset range are used) | `../digitization/assemble.py` |
 
 None of these are in git. File formats: [docs/data-contracts.md](../docs/data-contracts.md). How the current
 checkpoints were trained, and what to rebuild after a change: [docs/reproducibility.md](../docs/reproducibility.md).
@@ -140,7 +140,7 @@ been seen.
 
 ## SJCET data handling
 
-`data/build_dataset.py` adds `data/sjcet/sjcet_daily.csv` as one station node:
+`data/build_dataset.py` adds `data/sjcet/sjcet_daily_v2.csv` as one station node:
 - **08:30 reading convention:** register rain and Tmax on date D are moved to D-1; Tmin stays on D.
 - **Dewpoint** is computed from the 08:30 dry/wet bulb; tmean = (Tmax + Tmin) / 2.
 - **Dropped:** values flagged `suspect`, and rain read after an unread day (weekend gauge accumulation).

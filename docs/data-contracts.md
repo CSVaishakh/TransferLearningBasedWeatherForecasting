@@ -6,10 +6,10 @@ together. In the JSON files `version` is `1`; raise it for a breaking change.
 General rules: dates are `YYYY-MM-DD`; temperatures °C; rain mm; missing values are empty in CSV and `null` in JSON.
 **Missing never means zero.**
 
-## 1. `data/sjcet/sjcet_daily.csv`: the digitized register
+## 1. `data/sjcet/sjcet_daily_v2.csv`: the digitized register
 
 Producer: `digitization/assemble.py`. Consumers: `model/data/build_dataset.py`, `GET /api/history`, `Report/tools/make_charts.py`.
-One row per calendar day, 2010-07-01 to 2016-12-31 (2,376 rows), including days with no reading.
+One row per calendar day, 2010-07-01 to 2022-06-30 (4,383 rows), including days with no reading.
 
 | Column | Unit | Notes |
 |---|---|---|

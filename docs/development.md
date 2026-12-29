@@ -32,7 +32,7 @@ There are no automated tests. Do the check that matches the change:
 
 | Changed | Check |
 |---|---|
-| Transcripts, `assemble.py` | `check_transcripts.py`, then `assemble.py`: still 59/78 months unless you corrected one |
+| Transcripts, `assemble.py` | `check_transcripts.py`, then `assemble.py`: still 100/143 months match their totals unless you corrected one |
 | `build_dataset.py` | Prints 1,069 nodes, 8,884 edges and SJCET's observed days per variable. It overwrites `processed/`, so keep a copy |
 | `wx.py`, `predict.py` | `uv run python predict.py 2015-07-10` equals `outputs/forecasts/2015-07-10.json` |
 | `train.py` | One short run under a throwaway ID starting with `_` (`export.py` ignores those): `train.py --stage 3 --run-id _try --epochs 1 --init outputs/runs/s12/best.pt` |
@@ -44,11 +44,11 @@ There are no automated tests. Do the check that matches the change:
 
 ## Common tasks
 
-**Correct a transcribed value.** Edit `digitization/work/transcripts/mNN.csv`, note the reason in `remarks`, then run
+**Correct a transcribed value.** Edit `digitization/work/transcripts_v2/mYYYYMM.csv`, note the reason in `remarks`, then run
 `check_transcripts.py` and `assemble.py`. The app shows it at once; the model needs a rebuild and retraining.
 
-**Transcribe more pages.** See [digitization/README.md](../digitization/README.md#adding-more-pages). Extending past
-2016 also means deciding which years are training and test data before training.
+**Transcribe more pages.** See [digitization/README.md](../digitization/README.md#adding-more-pages). Using the
+2017–2022 register in the model also means deciding which years are training and test data before training.
 
 **Show another model in replay mode.** Add it to `MODEL_LABELS` in `frontend/api/paths.py`, then run
 `uv run python predict.py --export --run <run-id>`. Add it to `RUNS` in `Results.tsx` for the scatter plot.
@@ -75,4 +75,4 @@ different station are left out by `export.py`.
 | Live forecast shows an old date | Click **Refresh with latest data** or run `./start.sh --refresh` |
 | Live forecast fails | No internet, or NASA POWER is down; the last one is kept |
 | Port 8000 or 5173 in use | `start.sh` reuses a running server. Stop the old one to pick up code changes |
-| `history` is empty | `data/sjcet/sjcet_daily.csv` is missing: run `assemble.py` |
+| `history` is empty | `data/sjcet/sjcet_daily_v2.csv` is missing: run `assemble.py` |

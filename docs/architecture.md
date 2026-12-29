@@ -5,9 +5,9 @@
 ```mermaid
 flowchart LR
   subgraph D[digitization/]
-    T[work/transcripts] --> A[assemble.py]
+    T[work/transcripts_v2] --> A[assemble.py]
   end
-  A --> S[(data/sjcet/sjcet_daily.csv)]
+  A --> S[(data/sjcet/sjcet_daily_v2.csv)]
   P[NASA POWER] --> RP[(model/raw/power)]
   G[NOAA GSOD] --> RG[(model/raw/gsod)]
   subgraph M[model/]

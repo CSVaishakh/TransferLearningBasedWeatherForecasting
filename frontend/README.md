@@ -55,7 +55,7 @@ SJCET_MODEL_OUT=../../model/outputs_h1 uv run uvicorn main:app --port 8000
 
 | File(s) | Made by | Without it |
 |---|---|---|
-| `data/sjcet/sjcet_daily.csv` | `digitization/assemble.py` | History page empty |
+| `data/sjcet/sjcet_daily_v2.csv` | `digitization/assemble.py` | History page empty |
 | `model/outputs/metrics.json`, `graph.json` | `model/export.py` | Results page and network map empty |
 | `model/outputs/forecasts/*.json` | `model/predict.py --export [--run <id>]` | Replay mode empty |
 | `model/outputs/forecasts/live.json` | `model/live.py` | Live mode shows "Make one now" |
@@ -78,7 +78,7 @@ All paths are set in [api/paths.py](api/paths.py). File formats: [docs/data-cont
 | `GET /api/metrics` | scores per model, lead day, ablation and season | `model/outputs/metrics.json` |
 | `GET /api/graph` | graph nodes and edges for the map | `model/outputs/graph.json` |
 | `GET /api/results/test?model=&lead=` | test-period predictions vs observations | `model/outputs/runs/<run>/local_test_pred.npz` |
-| `GET /api/history?from=&to=&vars=` | daily register rows | `data/sjcet/sjcet_daily.csv` |
+| `GET /api/history?from=&to=&vars=` | daily register rows | `data/sjcet/sjcet_daily_v2.csv` |
 | `GET /api/review/status` | OCR review progress | `data/sjcet/cells.csv` |
 
 Routes live in [api/routes/](api/routes/).
