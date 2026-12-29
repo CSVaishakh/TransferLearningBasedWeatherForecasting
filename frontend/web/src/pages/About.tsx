@@ -1,7 +1,11 @@
 import { ArrowRight } from 'lucide-react'
+import { cx, grid } from '../components/classes'
+import { PageHead, Region, RegionHead } from '../components/ui'
+
+const list = 'grid list-disc gap-2 pl-5 text-chalk-2 marker:text-yellow [&_strong]:text-chalk'
 
 const STEPS = [
-  { t: 'Register', d: 'Handwritten daily readings at SJCET (rain, dry/wet bulb, min/max), 2010–2016 scanned' },
+  { t: 'Register', d: 'Handwritten daily readings at SJCET (rain, dry/wet bulb, min/max), July 2010 – June 2022' },
   { t: 'Digitize', d: 'Every page transcribed, then checked against monthly rain totals and physical rules' },
   { t: 'Pretrain', d: 'Graph neural network learns regional weather from 36 years of reanalysis and NOAA stations' },
   { t: 'Fine-tune', d: 'The pretrained network is adapted to the SJCET register (2010–2013)' },
@@ -13,65 +17,60 @@ const TEAM = ['C S Vaishakh (SJC23AD025)', 'Elisha Anto (SJC23AD032)', 'Jeffin J
 export default function About() {
   return (
     <>
-      <header className="page-head">
-        <div>
-          <h1>About the project</h1>
-          <p>Transfer-learning based weather forecasting from historical paper registers</p>
-        </div>
-      </header>
+      <PageHead title="About the project" sub="Transfer-learning based weather forecasting from historical paper registers" />
 
-      <section className="card">
-        <div className="card-head"><h2>The idea</h2></div>
-        <p className="muted" style={{ marginTop: 0 }}>
+      <Region>
+        <RegionHead title="The idea" />
+        <p className="max-w-[78ch] text-chalk-2">
           SJCET has kept a paper weather register for years, but a few years of one station is far too little data to train a
           forecasting model on its own. This project digitizes the register, pretrains a graph neural network on plentiful
           regional data, and then fine-tunes it on the college's own readings. The Results page measures how much that
           pretraining helps.
         </p>
-        <div className="pipeline" aria-label="Pipeline">
+        <ol className="mt-6 flex flex-wrap items-stretch gap-3" aria-label="Pipeline">
           {STEPS.map((s, i) => (
-            <div key={s.t} style={{ display: 'contents' }}>
-              {i > 0 && <ArrowRight className="arrow" size={20} aria-hidden />}
-              <div className="step">
-                <strong>{i + 1}. {s.t}</strong>
-                <span>{s.d}</span>
+            <li key={s.t} className="contents">
+              {i > 0 && <ArrowRight className="flex-none self-center text-chalk-2" size={20} aria-hidden />}
+              <div className="chalk-outline flex-[1_1_160px] px-4 pt-4 pb-[18px]">
+                <strong className="mb-1.5 block font-hand text-[21px] text-yellow">{s.t}</strong>
+                <span className="text-[15px] text-chalk-2">{s.d}</span>
               </div>
-            </div>
+            </li>
           ))}
-        </div>
-      </section>
+        </ol>
+      </Region>
 
-      <section className="grid grid-2 mt">
-        <div className="card">
-          <div className="card-head"><h2>Model</h2></div>
-          <ul className="muted" style={{ margin: 0, paddingLeft: 18 }}>
+      <section className={cx(grid.two, 'mt-12')}>
+        <Region>
+          <RegionHead title="Model" />
+          <ul className={list}>
             <li>1,062 reanalysis grid nodes (1° over India, 0.5° over Kerala), 6 NOAA stations and the SJCET register, linked to their 8 nearest neighbours</li>
             <li>Each node sees its last 7 days of 9 variables; 4 rounds of attention-based message passing; one output block per lead day (1–6 days ahead)</li>
             <li>Stage 1: reanalysis only · Stage 2: + NOAA stations · Stage 3: SJCET</li>
             <li>Trained 1990–2013, validated on 2014, tested on 2015–2016; the fine-tuning length is chosen by cross-validation over 2011–2014</li>
           </ul>
-        </div>
-        <div className="card">
-          <div className="card-head"><h2>Data sources</h2></div>
-          <ul className="muted" style={{ margin: 0, paddingLeft: 18 }}>
+        </Region>
+        <Region>
+          <RegionHead title="Data sources" />
+          <ul className={list}>
             <li><strong>SJCET weather register</strong>, St. Joseph's College of Engineering and Technology, Palai</li>
             <li><strong>NASA POWER</strong> daily reanalysis (MERRA-2 based), NASA Langley Research Center</li>
             <li><strong>NOAA GSOD</strong> Global Surface Summary of the Day, NOAA National Centers for Environmental Information</li>
             <li>Map tiles © OpenStreetMap contributors</li>
           </ul>
-        </div>
+        </Region>
       </section>
 
-      <section className="card mt">
-        <div className="card-head"><h2>Team</h2></div>
-        <ul className="muted" style={{ margin: 0, paddingLeft: 18 }}>
+      <Region className="mt-12">
+        <RegionHead title="Team" />
+        <ul className={list}>
           {TEAM.map((m) => <li key={m}>{m}</li>)}
         </ul>
-        <p className="muted" style={{ marginBottom: 0 }}>
-          Guided by <strong>Ms. Neethu Tom</strong>, Assistant Professor, Department of Artificial Intelligence and Data
+        <p className="mt-4 text-chalk-2">
+          Guided by <strong className="text-chalk">Ms. Neethu Tom</strong>, Assistant Professor, Department of Artificial Intelligence and Data
           Science, St. Joseph's College of Engineering and Technology, Palai.
         </p>
-      </section>
+      </Region>
     </>
   )
 }

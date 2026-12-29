@@ -99,11 +99,11 @@ Step-by-step instructions for using each page are in the [root README](../README
 
 ```
 web/src/
-├── App.tsx            # sidebar, routes, light/dark theme toggle
+├── App.tsx            # board header (nav, date), routes, chalk tray footer, the #chalk SVG filter
 ├── api.ts             # typed fetch helpers for every endpoint
-├── components/        # DayCard, ForecastChart, NodeMap (Leaflet), loading/empty/error states
+├── components/        # DayCard, ForecastChart, NodeMap (Leaflet), states; ui.tsx + classes.ts: shared Tailwind pieces
 ├── pages/             # one file per page
-└── styles.css         # all styles; colour tokens with light and dark themes
+└── styles.css         # Tailwind v4 entry: @theme tokens (blackboard palette), chalk @utility rules, Recharts/Leaflet overrides
 ```
 
-Charts use Recharts, the map uses Leaflet via react-leaflet, and the icons are from lucide-react.
+Styling is Tailwind CSS v4 (via `@tailwindcss/vite`) in a single dark "blackboard" theme. Charts use Recharts, the map uses Leaflet via react-leaflet, and the icons are from lucide-react.

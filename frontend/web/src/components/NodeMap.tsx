@@ -4,7 +4,7 @@ import type { Graph, GraphNode } from '../api'
 
 const SJCET: [number, number] = [9.727, 76.727]
 // literal colours: the canvas renderer cannot resolve CSS variables
-const C = { sjcet: '#e0453a', station: '#2f6fe4', grid: '#7d8a9c' }
+const C = { sjcet: '#f2d46b', station: '#8fc7f0', grid: '#979e93', board: '#1b2420', chalk: '#ecebe3' }
 
 const KIND_LABEL: Record<string, string> = {
   sjcet: 'SJCET register (target)',
@@ -14,9 +14,9 @@ const KIND_LABEL: Record<string, string> = {
 }
 
 function style(n: GraphNode) {
-  if (n.kind === 'sjcet') return { radius: 11, color: '#fff', weight: 3, fillColor: C.sjcet, fillOpacity: 1 }
-  if (n.kind === 'gsod') return { radius: 8, color: '#fff', weight: 2, fillColor: C.station, fillOpacity: 1 }
-  return { radius: n.region === 'fine' ? 4 : 3, color: C.grid, weight: 1, fillColor: '#ffffff', fillOpacity: 0.9 }
+  if (n.kind === 'sjcet') return { radius: 11, color: C.board, weight: 3, fillColor: C.sjcet, fillOpacity: 1 }
+  if (n.kind === 'gsod') return { radius: 8, color: C.board, weight: 2, fillColor: C.station, fillOpacity: 1 }
+  return { radius: n.region === 'fine' ? 4 : 3, color: C.grid, weight: 1, fillColor: C.chalk, fillOpacity: 0.55 }
 }
 
 /** FR-F4: graph nodes around SJCET, coloured by kind; optional edges; click for details. */

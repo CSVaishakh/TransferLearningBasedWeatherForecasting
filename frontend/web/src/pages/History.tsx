@@ -5,15 +5,17 @@ import {
 } from 'recharts'
 import { api, fmtDate, useApi, type HistoryRow } from '../api'
 import { Load } from '../components/States'
+import { btn, chip, cx, grid, selectInline } from '../components/classes'
+import { PageHead, Region, RegionHead, Takeaway } from '../components/ui'
 
 type Var = 'tmax_c' | 'tmin_c' | 'dry_bulb_c' | 'wet_bulb_c' | 'rh_pct' | 'rain_mm'
 const VARS: { key: Var; label: string; unit: string; color: string }[] = [
-  { key: 'tmax_c', label: 'Max temp', unit: '°C', color: 'var(--temp-max)' },
-  { key: 'tmin_c', label: 'Min temp', unit: '°C', color: 'var(--temp-min)' },
-  { key: 'dry_bulb_c', label: 'Dry bulb', unit: '°C', color: '#d9822b' },
-  { key: 'wet_bulb_c', label: 'Wet bulb', unit: '°C', color: '#1f9d8b' },
-  { key: 'rh_pct', label: 'Rel. humidity', unit: '%', color: '#8b5cf6' },
-  { key: 'rain_mm', label: 'Rainfall', unit: 'mm', color: 'var(--rain-strong)' },
+  { key: 'tmax_c', label: 'Max temp', unit: '°C', color: 'var(--color-tmax)' },
+  { key: 'tmin_c', label: 'Min temp', unit: '°C', color: 'var(--color-tmin)' },
+  { key: 'dry_bulb_c', label: 'Dry bulb', unit: '°C', color: 'var(--color-yellow)' },
+  { key: 'wet_bulb_c', label: 'Wet bulb', unit: '°C', color: 'var(--color-green)' },
+  { key: 'rh_pct', label: 'Rel. humidity', unit: '%', color: 'var(--color-violet)' },
+  { key: 'rain_mm', label: 'Rainfall', unit: 'mm', color: 'var(--color-rain)' },
 ]
 const FIELDS = ['tmax_c', 'tmin_c', 'rain_mm', 'dry_bulb_c', 'wet_bulb_c'] as const
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
@@ -37,12 +39,12 @@ function CoverageHeatmap({ rows }: { rows: HistoryRow[] }) {
   const colour = (r: HistoryRow) => {
     const n = FIELDS.filter((f) => r[f] !== null).length
     if (n === 0) return null
-    if (r.qc_flag === 'suspect') return 'var(--suspect)'
-    return n >= 4 ? 'var(--ok)' : n >= 2 ? '#7cc49b' : '#bfe3cd'
+    if (r.qc_flag === 'suspect') return { fill: 'var(--color-suspect)', op: 1 }
+    return { fill: 'var(--color-ok)', op: n >= 4 ? 0.95 : n >= 2 ? 0.55 : 0.25 }
   }
   return (
     <>
-      <svg className="heatmap" viewBox={`0 0 ${lw + 366 * cw} ${years.length * (ch + 4) + 18}`} role="img"
+      <div className="overflow-x-auto pb-1"><svg className="block h-auto w-full min-w-[760px]" viewBox={`0 0 ${lw + 366 * cw} ${years.length * (ch + 4) + 18}`} role="img"
         aria-label="Register coverage: one row per year, one column per day; gaps are days with no reading">
         {MONTHS.map((m, i) => (
           <text key={m} x={lw + doy(`2001-${String(i + 1).padStart(2, '0')}-01`) * cw} y={11} className="recharts-text" fontSize={10}>{m}</text>
@@ -50,29 +52,29 @@ function CoverageHeatmap({ rows }: { rows: HistoryRow[] }) {
         {years.map((y, yi) => (
           <g key={y} transform={`translate(0 ${18 + yi * (ch + 4)})`}>
             <text x={0} y={ch - 5} className="recharts-text" fontSize={11}>{y}</text>
-            <rect x={lw} y={0} width={366 * cw} height={ch} fill="var(--surface-2)" rx={3} />
+            <rect x={lw} y={0} width={366 * cw} height={ch} fill="var(--color-board-2)" rx={2} />
             {rows.filter((r) => year(r.date) === y).map((r) => {
               const c = colour(r)
-              return c && <rect key={r.date} x={lw + doy(r.date) * cw} y={0} width={cw} height={ch} fill={c}><title>{`${r.date}: ${r.qc_flag}`}</title></rect>
+              return c && <rect key={r.date} x={lw + doy(r.date) * cw} y={0} width={cw} height={ch} fill={c.fill} fillOpacity={c.op}><title>{`${r.date}: ${r.qc_flag}`}</title></rect>
             })}
           </g>
         ))}
-      </svg>
-      <div className="heat-legend">
-        <span><i style={{ background: 'var(--ok)' }} />4–5 fields</span>
-        <span><i style={{ background: '#7cc49b' }} />2–3 fields</span>
-        <span><i style={{ background: '#bfe3cd' }} />1 field</span>
-        <span><i style={{ background: 'var(--suspect)' }} />suspect (QC flag)</span>
-        <span><i style={{ background: 'var(--surface-2)', border: '1px solid var(--border)' }} />no reading (weekends, holidays, missing months)</span>
+      </svg></div>
+      <div className="mt-2.5 flex flex-wrap items-center gap-4 text-sm text-chalk-2 [&_i]:mr-1.5 [&_i]:inline-block [&_i]:size-3 [&_i]:rounded-[2px] [&_i]:align-[-1px]">
+        <span><i className="bg-ok/95" />4–5 fields</span>
+        <span><i className="bg-ok/55" />2–3 fields</span>
+        <span><i className="bg-ok/25" />1 field</span>
+        <span><i className="bg-suspect" />suspect (QC flag)</span>
+        <span><i className="border border-line bg-board-2" />no reading (weekends, holidays, missing months)</span>
       </div>
     </>
   )
 }
 
-function SuspectDot(props: { cx?: number; cy?: number; payload?: HistoryRow; value?: number | null }) {
-  const { cx, cy, payload, value } = props
+function SuspectDot(props: { cx?: number; cy?: number; payload?: HistoryRow; value?: number | null; size?: number }) {
+  const { cx, cy, payload, value, size = 3.5 } = props
   if (cx === undefined || cy === undefined || value === null || payload?.qc_flag !== 'suspect') return <g />
-  return <circle cx={cx} cy={cy} r={3.5} fill="var(--surface)" stroke="var(--suspect)" strokeWidth={1.5} />
+  return <circle cx={cx} cy={cy} r={size} fill="var(--color-board)" stroke="var(--color-suspect)" strokeWidth={size < 3 ? 1 : 1.5} />
 }
 
 function downloadCsv(rows: HistoryRow[], name: string) {
@@ -106,7 +108,8 @@ function HistoryView({ rows }: { rows: HistoryRow[] }) {
   }, [rows])
 
   const annual = useMemo(() => {
-    const full = years.filter((y) => rows.some((r) => r.date.startsWith(`${y}-01`)))  // complete years only
+    // complete years only: the register must reach both January and December (2010 starts in July, 2022 ends in June)
+    const full = years.filter((y) => rows.some((r) => r.date.startsWith(`${y}-01`)) && rows.some((r) => r.date.startsWith(`${y}-12`)))
     const out = full.map((y) => {
       const yr = rows.filter((r) => year(r.date) === y)
       const pick = (k: 'tmax_c' | 'tmin_c') => yr.map((r) => r[k]).filter((x): x is number => x !== null && true)
@@ -129,40 +132,39 @@ function HistoryView({ rows }: { rows: HistoryRow[] }) {
   const observed = rows.filter((r) => FIELDS.some((f) => r[f] !== null))
   const suspect = observed.filter((r) => r.qc_flag === 'suspect').length
   const tempVars = vars.filter((v) => v !== 'rain_mm')
+  const dotSize = sel.length > 1200 ? 1.6 : 3.5 // over several years full-size markers bury the lines
 
   return (
     <>
-      <section className="card">
-        <div className="card-head">
-          <h2>Register coverage <small>{rows[0].date} to {rows[rows.length - 1].date}</small></h2>
-          <span className="muted small num">{observed.length} days with readings · {suspect} flagged suspect</span>
-        </div>
-        <p className="takeaway">Readings were taken on working days only. November and December 2012 have blank register pages.</p>
+      <Region>
+        <RegionHead title="Register coverage" note={<span className="whitespace-nowrap">{rows[0].date} to {rows[rows.length - 1].date}</span>}>
+          <span className="text-sm text-chalk-2 tabular-nums">{observed.length} days with readings · {suspect} flagged suspect</span>
+        </RegionHead>
+        <Takeaway>Readings were taken on working days only. November and December 2012 have blank register pages.</Takeaway>
         <CoverageHeatmap rows={rows} />
-      </section>
+      </Region>
 
-      <section className="card mt">
-        <div className="card-head" style={{ flexWrap: 'wrap' }}>
-          <h2>Daily readings</h2>
-          <div className="controls" style={{ alignItems: 'center' }}>
-            <label className="small muted">From <select className="inline" value={from} onChange={(e) => setFrom(+e.target.value)}>{years.map((y) => <option key={y}>{y}</option>)}</select></label>
-            <label className="small muted">to <select className="inline" value={to} onChange={(e) => setTo(+e.target.value)}>{years.filter((y) => y >= from).map((y) => <option key={y}>{y}</option>)}</select></label>
-            <button className="btn" onClick={() => downloadCsv(sel, `sjcet_${from}-${to}.csv`)}><Download size={15} /> CSV</button>
+      <Region className="mt-12">
+        <RegionHead title="Daily readings">
+          <div className="flex flex-wrap items-center gap-3.5">
+            <label className="text-sm text-chalk-2">From <select className={selectInline} value={from} onChange={(e) => setFrom(+e.target.value)}>{years.map((y) => <option key={y}>{y}</option>)}</select></label>
+            <label className="text-sm text-chalk-2">to <select className={selectInline} value={to} onChange={(e) => setTo(+e.target.value)}>{years.filter((y) => y >= from).map((y) => <option key={y}>{y}</option>)}</select></label>
+            <button className={btn} onClick={() => downloadCsv(sel, `sjcet_${from}-${to}.csv`)}><Download size={15} /> CSV</button>
           </div>
-        </div>
-        <div className="chips" role="group" aria-label="Variables to plot" style={{ marginBottom: 12 }}>
+        </RegionHead>
+        <div className="mb-3 flex flex-wrap gap-x-2.5 gap-y-1.5" role="group" aria-label="Variables to plot">
           {VARS.map((v) => (
-            <button key={v.key} className="chip" aria-pressed={vars.includes(v.key)}
+            <button key={v.key} className={chip} aria-pressed={vars.includes(v.key)}
               onClick={() => setVars((s) => (s.includes(v.key) ? s.filter((x) => x !== v.key) : [...s, v.key]))}>
-              {v.label} ({v.unit})
+              <i className="mr-1.5 inline-block size-2.5 rounded-full align-[1px]" style={{ background: v.color }} aria-hidden />{v.label} ({v.unit})
             </button>
           ))}
         </div>
-        <p className="takeaway">Hollow amber points are values flagged suspect during QC. Gaps are days with no reading. Values are shown against the date written in the register (08:30 reading).</p>
+        <Takeaway>Hollow orange points are values flagged suspect during QC. Gaps are days with no reading. Values are shown against the date written in the register (08:30 reading).</Takeaway>
         <div style={{ height: 340 }}>
           <ResponsiveContainer>
             <ComposedChart data={sel} margin={{ top: 6, right: 4, left: -8, bottom: 0 }}>
-              <CartesianGrid stroke="var(--border)" vertical={false} />
+              <CartesianGrid stroke="var(--color-line)" vertical={false} />
               <XAxis dataKey="date" tickFormatter={(d) => fmtDate(d, { month: 'short', year: '2-digit' })} minTickGap={40} />
               {tempVars.length > 0 && <YAxis yAxisId="t" domain={['auto', 'auto']} width={44} />}
               {vars.includes('rain_mm') && <YAxis yAxisId="r" orientation="right" domain={[0, 'auto']} unit=" mm" width={60} />}
@@ -171,75 +173,75 @@ function HistoryView({ rows }: { rows: HistoryRow[] }) {
                 formatter={(v, n, p) => [v === null ? 'not recorded' : `${v}${VARS.find((x) => x.label === n)?.unit === 'mm' ? ' mm' : VARS.find((x) => x.label === n)?.unit === '%' ? ' %' : ' °C'}${(p.payload as HistoryRow).qc_flag === 'suspect' ? ' (suspect)' : ''}`, n]}
               />
               <Legend />
-              {vars.includes('rain_mm') && <Bar yAxisId="r" dataKey="rain_mm" name="Rainfall" fill="var(--rain)" isAnimationActive={false} />}
+              {vars.includes('rain_mm') && <Bar yAxisId="r" dataKey="rain_mm" name="Rainfall" fill="var(--color-rain)" isAnimationActive={false} />}
               {tempVars.map((k) => {
                 const v = VARS.find((x) => x.key === k)!
-                return <Line key={k} yAxisId="t" dataKey={k} name={v.label} stroke={v.color} dot={<SuspectDot />} strokeWidth={1.5} connectNulls={false} isAnimationActive={false} />
+                return <Line key={k} yAxisId="t" dataKey={k} name={v.label} stroke={v.color} dot={<SuspectDot size={dotSize} />} strokeWidth={1.5} connectNulls={false} isAnimationActive={false} />
               })}
-              <Brush dataKey="date" height={24} stroke="var(--accent)" tickFormatter={(d) => fmtDate(d, { month: 'short', year: '2-digit' })} />
+              <Brush dataKey="date" height={24} stroke="var(--color-yellow)" tickFormatter={(d) => fmtDate(d, { month: 'short', year: '2-digit' })} />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
-      </section>
+      </Region>
 
-      <section className="grid grid-2 mt">
-        <div className="card">
-          <div className="card-head"><h2>Monthly rainfall</h2></div>
-          <p className="takeaway">Mean recorded total per month (bars) with the driest and wettest year (whiskers). The SW monsoon (Jun–Sep) and NE monsoon (Oct–Nov) peaks stand out.</p>
+      <section className={cx(grid.two, 'mt-12')}>
+        <Region>
+          <RegionHead title="Monthly rainfall" />
+          <Takeaway>Mean recorded total per month (bars) with the driest and wettest year (whiskers). The SW monsoon (Jun–Sep) and NE monsoon (Oct–Nov) peaks stand out.</Takeaway>
           <div style={{ height: 280 }}>
             <ResponsiveContainer>
               <BarChart data={monthly} margin={{ top: 6, right: 4, left: -4, bottom: 0 }}>
-                <CartesianGrid stroke="var(--border)" vertical={false} />
+                <CartesianGrid stroke="var(--color-line)" vertical={false} />
                 <XAxis dataKey="month" />
-                <YAxis unit=" mm" width={60} />
+                <YAxis unit=" mm" width={72} domain={[0, 'auto']} allowDataOverflow />
                 <Tooltip formatter={(v, _n, p) => [`${v} mm (mean of ${(p.payload as { n: number }).n} years)`, 'Monthly total']} />
-                <Bar dataKey="mean" name="Mean monthly total" fill="var(--rain)" radius={[4, 4, 0, 0]} isAnimationActive={false}>
-                  <ErrorBar dataKey="range" width={6} stroke="var(--text-2)" strokeWidth={1.5} />
+                <Bar dataKey="mean" name="Mean monthly total" fill="url(#hatch-rain)" stroke="var(--color-rain)" strokeWidth={1.4} radius={[4, 4, 0, 0]} isAnimationActive={false}>
+                  <ErrorBar dataKey="range" width={6} stroke="var(--color-chalk-2)" strokeWidth={1.5} />
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
-        </div>
-        <div className="card">
-          <div className="card-head"><h2>Annual means</h2></div>
-          <p className="takeaway num">
+        </Region>
+        <Region>
+          <RegionHead title="Annual means" />
+          <Takeaway className="tabular-nums">
             Trend: max {annual.slope.tmax >= 0 ? '+' : ''}{annual.slope.tmax.toFixed(1)} °C/decade, min {annual.slope.tmin >= 0 ? '+' : ''}{annual.slope.tmin.toFixed(1)} °C/decade.
             Only {annual.data.length} complete years, so treat trends as indicative.
-          </p>
+          </Takeaway>
           <div style={{ height: 280 }}>
             <ResponsiveContainer>
               <LineChart data={annual.data} margin={{ top: 6, right: 4, left: -8, bottom: 0 }}>
-                <CartesianGrid stroke="var(--border)" vertical={false} />
+                <CartesianGrid stroke="var(--color-line)" vertical={false} />
                 <XAxis dataKey="year" />
                 <YAxis domain={['auto', 'auto']} unit="°" width={44} />
                 <Tooltip formatter={(v, n) => [`${v} °C`, n]} />
                 <Legend />
-                <Line dataKey="tmax" name="Mean max" stroke="var(--temp-max)" strokeWidth={2.5} isAnimationActive={false} />
-                <Line dataKey="tmin" name="Mean min" stroke="var(--temp-min)" strokeWidth={2.5} isAnimationActive={false} />
-                <Line dataKey="tmaxTrend" name="Max trend" stroke="var(--temp-max)" strokeDasharray="5 4" dot={false} legendType="none" isAnimationActive={false} />
-                <Line dataKey="tminTrend" name="Min trend" stroke="var(--temp-min)" strokeDasharray="5 4" dot={false} legendType="none" isAnimationActive={false} />
+                <Line dataKey="tmax" name="Mean max" stroke="var(--color-tmax)" strokeWidth={2.5} isAnimationActive={false} />
+                <Line dataKey="tmin" name="Mean min" stroke="var(--color-tmin)" strokeWidth={2.5} isAnimationActive={false} />
+                <Line dataKey="tmaxTrend" name="Max trend" stroke="var(--color-tmax)" strokeDasharray="5 4" dot={false} legendType="none" isAnimationActive={false} />
+                <Line dataKey="tminTrend" name="Min trend" stroke="var(--color-tmin)" strokeDasharray="5 4" dot={false} legendType="none" isAnimationActive={false} />
               </LineChart>
             </ResponsiveContainer>
           </div>
-        </div>
+        </Region>
       </section>
 
-      <section className="card mt">
-        <div className="card-head"><h2>Annual rainfall</h2></div>
-        <p className="takeaway">Recorded total per complete year, with a linear trend. 2012 is low partly because its November and December pages are blank.</p>
+      <Region className="mt-12">
+        <RegionHead title="Annual rainfall" />
+        <Takeaway>Recorded total per complete year, with a linear trend. 2012 is low partly because its November and December pages are blank.</Takeaway>
         <div style={{ height: 240 }}>
           <ResponsiveContainer>
             <ComposedChart data={annual.data} margin={{ top: 6, right: 4, left: 0, bottom: 0 }}>
-              <CartesianGrid stroke="var(--border)" vertical={false} />
+              <CartesianGrid stroke="var(--color-line)" vertical={false} />
               <XAxis dataKey="year" />
-              <YAxis unit=" mm" width={70} />
+              <YAxis unit=" mm" width={84} />
               <Tooltip formatter={(v, n) => [`${v} mm`, n]} />
-              <Bar dataKey="rain" name="Annual total" fill="var(--rain)" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-              <Line dataKey="rainTrend" name="Trend" stroke="var(--text-2)" strokeDasharray="5 4" dot={false} isAnimationActive={false} />
+              <Bar dataKey="rain" name="Annual total" fill="url(#hatch-rain)" stroke="var(--color-rain)" strokeWidth={1.4} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+              <Line dataKey="rainTrend" name="Trend" stroke="var(--color-chalk-2)" strokeDasharray="5 4" dot={false} isAnimationActive={false} />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
-      </section>
+      </Region>
     </>
   )
 }
@@ -248,13 +250,8 @@ export default function History() {
   const q = useApi(api.history, [])
   return (
     <>
-      <header className="page-head">
-        <div>
-          <h1>Register History</h1>
-          <p>The SJCET weather register, digitized from the handwritten pages (July 2010 – December 2016)</p>
-        </div>
-      </header>
-      <Load q={q} height={400}>{(rows) => (rows.length ? <HistoryView rows={rows} /> : <div className="card state">No register data yet.</div>)}</Load>
+      <PageHead title="Register History" sub="The SJCET weather register, digitized from the handwritten pages (July 2010 – June 2022)" />
+      <Load q={q} height={400}>{(rows) => (rows.length ? <HistoryView rows={rows} /> : <Region><p className="py-8 text-center text-chalk-2">No register data yet.</p></Region>)}</Load>
     </>
   )
 }

@@ -5,21 +5,26 @@ import {
 } from 'recharts'
 import { api, fmtDate, useApi, type Metrics, type TestRow } from '../api'
 import { Load } from '../components/States'
+import { chip, cx, selectInline } from '../components/classes'
+import { PageHead, Region, RegionHead, Takeaway } from '../components/ui'
 
 type Target = 'tmax' | 'tmin' | 'rain'
+const chips = 'flex flex-wrap gap-x-2.5 gap-y-1.5'
+const head = 'whitespace-nowrap border-b-[1.5px] border-rule px-3 py-2.5 text-sm font-medium text-chalk-3'
+const cell = 'whitespace-nowrap border-b border-line px-3 py-2.5'
 const TARGETS: { key: Target; label: string; unit: string; metric: string; col: string }[] = [
   { key: 'tmax', label: 'Max temp', unit: '°C', metric: 'tmax_c', col: 'tmax_c' },
   { key: 'tmin', label: 'Min temp', unit: '°C', metric: 'tmin_c', col: 'tmin_c' },
   { key: 'rain', label: 'Rainfall', unit: 'mm', metric: 'rain', col: 'rain_mm' },
 ]
 const STRATEGY_COLOURS: Record<string, string> = {
-  'GNN, SJCET only (no pretraining)': '#2f6fe4',
-  'GNN, Region → SJCET (1→3)': '#188a4b',
-  'GNN, Region → Stations → SJCET (1→2→3)': '#e07a1f',
-  'GNN, Region → Stations → SJCET + SJCET climatology': '#b45309',
-  'GNN, SJCET only + SJCET climatology': '#0e7490',
-  climatology: '#d6392f',
-  xgboost: '#8b5cf6',
+  'GNN, SJCET only (no pretraining)': 'var(--color-m-scratch)',
+  'GNN, Region → SJCET (1→3)': 'var(--color-m-13)',
+  'GNN, Region → Stations → SJCET (1→2→3)': 'var(--color-m-123)',
+  'GNN, Region → Stations → SJCET + SJCET climatology': 'var(--color-m-123c)',
+  'GNN, SJCET only + SJCET climatology': 'var(--color-m-scratchc)',
+  climatology: 'var(--color-m-clim)',
+  xgboost: 'var(--color-m-xgb)',
 }
 const RUNS: Record<string, string> = {
   's123_f1.0_s0': 'GNN, Region → Stations → SJCET (1→2→3)',
@@ -28,13 +33,26 @@ const RUNS: Record<string, string> = {
   's123c_f1.0_s0': 'GNN, Region → Stations → SJCET + SJCET climatology',
   'scratchc_f1.0_s0': 'GNN, SJCET only + SJCET climatology',
 }
+/** Round axis ticks (0.25, 0.5, 1, 2, 5 … apart) that cover `values`, so axes read 1.0, 1.5, 2.0 rather than 1.35, 1.8. */
+function niceTicks(values: number[], from0 = false): number[] | undefined {
+  const v = values.filter((x) => Number.isFinite(x))
+  if (!v.length) return undefined
+  const lo = from0 ? 0 : Math.min(...v), hi = Math.max(...v)
+  const step = [0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5, 10, 20, 25, 50].find((st) => (Math.ceil(hi / st) - Math.floor(lo / st)) <= 6) ?? 100
+  const out: number[] = []
+  for (let t = Math.floor(lo / step) * step; t <= Math.ceil(hi / step) * step + 1e-9; t += step) out.push(+t.toFixed(2))
+  return out
+}
+const axisFor = (ticks: number[] | undefined) =>
+  ticks ? { ticks, domain: [ticks[0], ticks[ticks.length - 1]] as [number, number], tickFormatter: (x: number) => (ticks.some((t) => t % 1) ? x.toFixed(ticks.some((t) => (t * 10) % 1) ? 2 : 1) : String(x)) } : { domain: ['auto', 'auto'] as [string, string] }
+
 const pretty = (n: string) => n.replace('persistence_last', 'persistence (last reading, up to 7 days old)').replace('xgboost', 'XGBoost').replace('(local only)', '(SJCET only)').replace(/^\w/, (c) => c.toUpperCase())
 
 function TargetPicker({ value, onChange }: { value: Target; onChange: (t: Target) => void }) {
   return (
-    <div className="chips" role="radiogroup" aria-label="Target variable">
+    <div className={chips} role="radiogroup" aria-label="Target variable">
       {TARGETS.map((t) => (
-        <button key={t.key} className="chip" role="radio" aria-checked={value === t.key} aria-pressed={value === t.key} onClick={() => onChange(t.key)}>
+        <button key={t.key} className={chip} role="radio" aria-checked={value === t.key} aria-pressed={value === t.key} onClick={() => onChange(t.key)}>
           {t.label}
         </button>
       ))}
@@ -60,25 +78,25 @@ function MetricsTable({ m, lead }: { m: Metrics; lead: number }) {
   })
   const groups: ['baseline' | 'gnn', string][] = [['gnn', 'Graph neural network'], ['baseline', 'Baselines']]
   return (
-    <div className="table-wrap">
-      <table>
+    <div className="overflow-x-auto">
+      <table className="w-full border-collapse text-[15px]">
         <thead>
           <tr>
-            <th>Model</th>
-            {cols.map((c) => <th key={c.h} title={c.k === 'rmse' ? 'Root-mean-square error: typical size of a miss, penalising big misses' : c.k === 'bias' ? 'Average of forecast − observed (0 = no systematic error)' : c.k === 'accuracy' ? 'Share of days where "rain ≥ 2.5 mm or not" was called correctly' : undefined}>{c.h}{c.u && ` (${c.u})`}</th>)}
+            <th className={cx(head, 'text-left')}>Model</th>
+            {cols.map((c) => <th key={c.h} className={cx(head, 'cursor-help text-right')} title={c.k === 'rmse' ? 'Root-mean-square error: typical size of a miss, penalising big misses' : c.k === 'bias' ? 'Average of forecast − observed (0 = no systematic error)' : c.k === 'accuracy' ? 'Share of days where "rain ≥ 2.5 mm or not" was called correctly' : undefined}>{c.h}{c.u && ` (${c.u})`}</th>)}
           </tr>
         </thead>
         <tbody>
           {groups.map(([g, label]) => (
             <Fragment key={g}>
-              <tr className="group"><td colSpan={cols.length + 1}>{label}</td></tr>
+              <tr><td colSpan={cols.length + 1} className="border-b border-dashed border-rule-faint pt-[18px] text-left font-hand text-[19px] font-bold text-yellow">{label}</td></tr>
               {m.models.filter((mod) => mod.group === g).map((mod) => (
-                <tr key={mod.name}>
-                  <td>{pretty(mod.name)}</td>
+                <tr key={mod.name} className="hover:bg-chalk/3">
+                  <td className={cx(cell, 'text-left')}>{pretty(mod.name)}</td>
                   {cols.map((c, i) => {
                     const v = val(mod, c)
                     const isBest = v !== undefined && best[i] !== undefined && (c.k === 'bias' ? Math.abs(v) === best[i] : v === best[i])
-                    return <td key={c.h} className={isBest ? 'best' : undefined}>{v === undefined ? '–' : c.k === 'n' ? v : c.k === 'accuracy' ? `${Math.round(v * 100)}%` : v.toFixed(2)}</td>
+                    return <td key={c.h} className={cx(cell, 'text-right', isBest && 'chalk-circle font-bold text-ok')}>{v === undefined ? '–' : c.k === 'n' ? v : c.k === 'accuracy' ? `${Math.round(v * 100)}%` : v.toFixed(2)}</td>
                   })}
                 </tr>
               ))}
@@ -111,19 +129,23 @@ function Ablation({ m, target, lead }: { m: Metrics; target: Target; lead: numbe
   const pm = m.models.find((x) => x.name === 'persistence')
   const persistence = pm ? atLead(pm, lead)[TARGETS.find((t) => t.key === target)!.metric]?.rmse : undefined
   const unit = TARGETS.find((t) => t.key === target)!.unit
+  const ticks = niceTicks([
+    ...data.flatMap((r) => models.flatMap((mod) => (typeof r[mod] === 'number' ? [(r[mod] as number) - (r[`${mod}_err`] as number[])[0], (r[mod] as number) + (r[`${mod}_err`] as number[])[1]] : []))),
+    ...(persistence !== undefined ? [persistence] : []),
+  ])
   return (
     <div style={{ height: 320 }}>
       <ResponsiveContainer>
         <LineChart data={data} margin={{ top: 8, right: 8, left: -4, bottom: 0 }}>
-          <CartesianGrid stroke="var(--border)" vertical={false} />
+          <CartesianGrid stroke="var(--color-line)" vertical={false} />
           <XAxis dataKey="fraction" label={{ value: 'share of SJCET training months used', position: 'insideBottom', offset: -2, fontSize: 12 }} height={40} />
-          <YAxis domain={['auto', 'auto']} unit={` ${unit}`} width={60} />
+          <YAxis {...axisFor(ticks)} unit={` ${unit}`} width={60} />
           <Tooltip formatter={(v, n) => [`${Number(v).toFixed(2)} ${unit}`, pretty(String(n))]} />
           <Legend formatter={(n) => pretty(String(n))} />
-          {persistence !== undefined && <ReferenceLine y={persistence} stroke="var(--text-3)" strokeDasharray="4 4" label={{ value: `persistence ${persistence.toFixed(2)}`, position: 'insideBottomRight', fontSize: 12, fill: 'var(--text-2)' }} />}
+          {persistence !== undefined && <ReferenceLine y={persistence} stroke="var(--color-chalk-3)" strokeDasharray="4 4" label={{ value: `persistence ${persistence.toFixed(2)}`, position: 'insideBottomLeft', fontSize: 12, fill: 'var(--color-chalk-2)' }} />}
           {models.map((mod) => (
-            <Line key={mod} dataKey={mod} stroke={STRATEGY_COLOURS[mod] ?? 'var(--text-2)'} strokeWidth={mod.startsWith('GNN') ? 2.5 : 1.5}
-              strokeDasharray={mod.startsWith('GNN') ? undefined : '5 4'} dot={{ r: 4 }}>
+            <Line key={mod} dataKey={mod} stroke={STRATEGY_COLOURS[mod] ?? 'var(--color-chalk-2)'} strokeWidth={mod.startsWith('GNN') ? 2.5 : 1.5}
+              strokeDasharray={mod.startsWith('GNN') ? undefined : '5 4'} dot={{ r: 4 }} isAnimationActive={false}>
               <ErrorBar dataKey={`${mod}_err`} width={5} stroke={STRATEGY_COLOURS[mod]} />
             </Line>
           ))}
@@ -134,14 +156,14 @@ function Ablation({ m, target, lead }: { m: Metrics; target: Target; lead: numbe
 }
 
 const LEAD_MODELS: Record<string, string> = {
-  'GNN, Region → Stations → SJCET (1→2→3)': '#e07a1f',
-  'GNN, Region → SJCET (1→3)': '#188a4b',
-  'GNN, SJCET only (no pretraining)': '#2f6fe4',
-  'GNN, Region → Stations → SJCET + SJCET climatology': '#b45309',
-  'GNN, SJCET only + SJCET climatology': '#0e7490',
-  persistence: '#6b7a92',
-  climatology: '#d6392f',
-  xgboost: '#8b5cf6',
+  'GNN, Region → Stations → SJCET (1→2→3)': 'var(--color-m-123)',
+  'GNN, Region → SJCET (1→3)': 'var(--color-m-13)',
+  'GNN, SJCET only (no pretraining)': 'var(--color-m-scratch)',
+  'GNN, Region → Stations → SJCET + SJCET climatology': 'var(--color-m-123c)',
+  'GNN, SJCET only + SJCET climatology': 'var(--color-m-scratchc)',
+  persistence: 'var(--color-m-persist)',
+  climatology: 'var(--color-m-clim)',
+  xgboost: 'var(--color-m-xgb)',
 }
 
 /** RMSE vs lead day: how fast skill decays, and from which lead day the GNN beats persistence. */
@@ -154,13 +176,14 @@ function LeadTime({ m, target, hidden = false }: { m: Metrics; target: Target; h
   const series = (x: Metrics['models'][number]) => (hidden && x.group === 'gnn' ? x.by_lead_hidden : x.by_lead)
   const data = Array.from({ length: H }, (_, d) => Object.fromEntries([['lead', `Day ${d + 1}`],
     ...models.map((x) => [x.name, series(x)?.[d]?.[t.metric]?.rmse ?? null])]))
+  const ticks = niceTicks(data.flatMap((r) => models.map((x) => r[x.name] as number | null).filter((v): v is number => v !== null)))
   return (
     <div style={{ height: 300 }}>
       <ResponsiveContainer>
         <LineChart data={data} margin={{ top: 8, right: 8, left: -4, bottom: 0 }}>
-          <CartesianGrid stroke="var(--border)" vertical={false} />
-          <XAxis dataKey="lead" />
-          <YAxis domain={['auto', 'auto']} unit={` ${t.unit}`} width={60} />
+          <CartesianGrid stroke="var(--color-line)" vertical={false} />
+          <XAxis dataKey="lead" padding={{ left: 16, right: 16 }} />
+          <YAxis {...axisFor(ticks)} unit={` ${t.unit}`} width={60} />
           <Tooltip formatter={(v, n) => [`${Number(v).toFixed(2)} ${t.unit}`, pretty(String(n))]} />
           <Legend formatter={(n) => pretty(String(n))} />
           {models.map((x) => (
@@ -176,9 +199,9 @@ function LeadTime({ m, target, hidden = false }: { m: Metrics; target: Target; h
 function LeadPicker({ value, onChange, horizon }: { value: number; onChange: (l: number) => void; horizon: number }) {
   if (horizon < 2) return null
   return (
-    <div className="chips" role="radiogroup" aria-label="Lead day">
+    <div className={chips} role="radiogroup" aria-label="Lead day">
       {Array.from({ length: horizon }, (_, i) => i + 1).map((l) => (
-        <button key={l} className="chip" role="radio" aria-checked={value === l} aria-pressed={value === l} onClick={() => onChange(l)}>
+        <button key={l} className={chip} role="radio" aria-checked={value === l} aria-pressed={value === l} onClick={() => onChange(l)}>
           Day {l}
         </button>
       ))}
@@ -186,22 +209,26 @@ function LeadPicker({ value, onChange, horizon }: { value: number; onChange: (l:
   )
 }
 
+/** 'var(--color-m-13)' → 'url(#hatch-m-13)': the chalk-hatched fill defined in App.tsx */
+const hatch = (colour?: string) => (colour?.match(/--color-([\w-]+)/) ? `url(#hatch-${colour.match(/--color-([\w-]+)/)![1]})` : colour)
+
 function Seasons({ m, target }: { m: Metrics; target: Target }) {
   const key = `${target}_rmse`
   const seasons = ['Winter (Jan–Feb)', 'Pre-monsoon (Mar–May)', 'SW monsoon (Jun–Sep)', 'NE monsoon (Oct–Dec)']
   const models = [...new Set(m.by_season.map((b) => b.model))]
   const data = seasons.map((s) => Object.fromEntries([['season', s.replace(/ \(.*/, '')], ...models.map((mod) => [mod, Number(m.by_season.find((b) => b.model === mod && b.season === s)?.[key])])]))
   const unit = TARGETS.find((t) => t.key === target)!.unit
+  const ticks = niceTicks(data.flatMap((r) => models.map((mod) => r[mod] as number)), true)
   return (
     <div style={{ height: 280 }}>
       <ResponsiveContainer>
         <BarChart data={data} margin={{ top: 8, right: 4, left: -4, bottom: 0 }}>
-          <CartesianGrid stroke="var(--border)" vertical={false} />
+          <CartesianGrid stroke="var(--color-line)" vertical={false} />
           <XAxis dataKey="season" />
-          <YAxis unit={` ${unit}`} width={60} />
+          <YAxis {...axisFor(ticks)} unit={` ${unit}`} width={60} />
           <Tooltip formatter={(v, n) => [`${Number(v).toFixed(2)} ${unit}`, pretty(String(n))]} />
           <Legend formatter={(n) => pretty(String(n))} />
-          {models.map((mod) => <Bar key={mod} dataKey={mod} fill={STRATEGY_COLOURS[mod]} radius={[4, 4, 0, 0]} />)}
+          {models.map((mod) => <Bar key={mod} dataKey={mod} fill={hatch(STRATEGY_COLOURS[mod])} stroke={STRATEGY_COLOURS[mod]} strokeWidth={1.4} radius={[3, 3, 0, 0]} isAnimationActive={false} />)}
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -213,30 +240,30 @@ function TestPlots({ rows, target }: { rows: TestRow[]; target: Target }) {
   const pts = rows.filter((r) => r[`obs_${t.col}`] !== null).map((r) => ({ obs: r[`obs_${t.col}`] as number, pred: r[`pred_${t.col}`] as number, date: r.date }))
   const lo = Math.min(...pts.flatMap((p) => [p.obs, p.pred])), hi = Math.max(...pts.flatMap((p) => [p.obs, p.pred]))
   return (
-    <div className="grid grid-2">
+    <div className="grid grid-cols-1 gap-x-12 gap-y-8 md:grid-cols-2">
       <div style={{ height: 300 }} role="img" aria-label={`Predicted vs observed ${t.label}`}>
         <ResponsiveContainer>
           <ScatterChart margin={{ top: 8, right: 8, left: -4, bottom: 8 }}>
-            <CartesianGrid stroke="var(--border)" />
+            <CartesianGrid stroke="var(--color-line)" />
             <XAxis type="number" dataKey="obs" name="Observed" unit={` ${t.unit}`} domain={[Math.floor(lo), Math.ceil(hi)]} />
             <YAxis type="number" dataKey="pred" name="Forecast" unit={` ${t.unit}`} domain={[Math.floor(lo), Math.ceil(hi)]} width={60} />
             <ZAxis range={[18, 18]} />
-            <ReferenceLine segment={[{ x: Math.floor(lo), y: Math.floor(lo) }, { x: Math.ceil(hi), y: Math.ceil(hi) }]} stroke="var(--text-3)" strokeDasharray="4 4" />
+            <ReferenceLine segment={[{ x: Math.floor(lo), y: Math.floor(lo) }, { x: Math.ceil(hi), y: Math.ceil(hi) }]} stroke="var(--color-chalk-3)" strokeDasharray="4 4" />
             <Tooltip formatter={(v, n) => [`${Number(v).toFixed(1)} ${t.unit}`, n]} />
-            <Scatter data={pts} fill="var(--accent)" fillOpacity={0.55} />
+            <Scatter data={pts} fill="var(--color-yellow)" fillOpacity={0.55} isAnimationActive={false} />
           </ScatterChart>
         </ResponsiveContainer>
       </div>
       <div style={{ height: 300 }} role="img" aria-label={`${t.label} over the test period, forecast vs observed`}>
         <ResponsiveContainer>
           <LineChart data={rows} margin={{ top: 8, right: 8, left: -4, bottom: 8 }}>
-            <CartesianGrid stroke="var(--border)" vertical={false} />
+            <CartesianGrid stroke="var(--color-line)" vertical={false} />
             <XAxis dataKey="date" tickFormatter={(d) => fmtDate(d, { month: 'short', year: '2-digit' })} minTickGap={40} />
             <YAxis domain={['auto', 'auto']} unit={` ${t.unit}`} width={60} />
             <Tooltip labelFormatter={(d) => fmtDate(String(d), { day: 'numeric', month: 'short', year: 'numeric' })} formatter={(v, n) => [v === null ? 'not recorded' : `${Number(v).toFixed(1)} ${t.unit}`, n]} />
             <Legend />
-            <Line dataKey={`obs_${t.col}`} name="Observed" stroke="var(--observed)" dot={false} strokeWidth={1.2} connectNulls={false} isAnimationActive={false} />
-            <Line dataKey={`pred_${t.col}`} name="Forecast" stroke={target === 'tmin' ? 'var(--temp-min)' : target === 'tmax' ? 'var(--temp-max)' : 'var(--rain-strong)'} strokeDasharray="4 3" dot={false} strokeWidth={1.2} isAnimationActive={false} />
+            <Line dataKey={`obs_${t.col}`} name="Observed" stroke="var(--color-chalk)" dot={false} strokeWidth={1.2} connectNulls={false} isAnimationActive={false} />
+            <Line dataKey={`pred_${t.col}`} name="Forecast" stroke={target === 'tmin' ? 'var(--color-tmin)' : target === 'tmax' ? 'var(--color-tmax)' : 'var(--color-rain)'} strokeDasharray="4 3" dot={false} strokeWidth={1.2} isAnimationActive={false} />
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -254,72 +281,67 @@ export default function Results() {
   const period = useMemo(() => metrics.data?.test_period.join(' to '), [metrics.data])
   return (
     <>
-      <header className="page-head">
-        <div>
-          <h1>Does pretraining help?</h1>
-          <p>Forecasts at SJCET up to {horizon} day{horizon > 1 ? 's' : ''} ahead, scored on the held-out test period {period ?? '2015–2016'}</p>
-        </div>
-        <div style={{ display: 'grid', gap: 8, justifyItems: 'end' }}>
+      <PageHead title="Does pretraining help?" sub={`Forecasts at SJCET up to ${horizon} day${horizon > 1 ? 's' : ''} ahead, scored on the held-out test period ${period ?? '2015–2016'}`}>
+        <div className="grid gap-2.5 justify-items-start md:justify-items-end">
           <TargetPicker value={target} onChange={setTarget} />
           <LeadPicker value={lead} onChange={setLead} horizon={horizon} />
         </div>
-      </header>
+      </PageHead>
 
       {horizon > 1 && (
-        <section className="card" style={{ marginBottom: 20 }}>
-          <div className="card-head"><h2>Error vs lead time</h2></div>
-          <p className="takeaway">Errors grow with lead time. Persistence ("same as today") gets worse quickly, so the pretrained models draw level with it from about day 4. Every model is the mean over its training seeds.</p>
+        <Region className="mb-12">
+          <RegionHead title="Error vs lead time" />
+          <Takeaway>Errors grow with lead time. Persistence ("same as today") gets worse quickly, so the pretrained models draw level with it from about day 4. Every model is the mean over its training seeds.</Takeaway>
           <Load q={metrics} height={300}>{(m) => <LeadTime m={m} target={target} />}</Load>
-        </section>
+        </Region>
       )}
 
       {metrics.data?.models.some((x) => x.by_lead_hidden) && (
-        <section className="card" style={{ marginBottom: 20 }}>
-          <div className="card-head"><h2>Live-like test <small>(SJCET's own readings hidden)</small></h2></div>
-          <p className="takeaway">
-            The live forecast has no recent SJCET readings, since the register stops in 2016. Here every model is scored on
+        <Region className="mb-12">
+          <RegionHead title="Live-like test" note="(SJCET's own readings hidden)" />
+          <Takeaway>
+            The live forecast has no recent SJCET readings, since the register stops in June 2022. Here every model is scored on
             2015–2016 with SJCET's inputs hidden. Under these conditions climatology is better on max temperature, and the pretrained
             models are better on min temperature.
             {metrics.data.models.some((x) => x.name.includes('+ SJCET climatology')) &&
               ' Models marked "+ SJCET climatology" are fed Palai\'s typical value for the day of year (learned from the 2010–2013 register) in place of the missing readings.'}
-          </p>
+          </Takeaway>
           <Load q={metrics} height={300}>{(m) => <LeadTime m={m} target={target} hidden />}</Load>
-        </section>
+        </Region>
       )}
 
-      <section className="card">
-        <div className="card-head"><h2>Error vs amount of SJCET data <small>(day {lead})</small></h2></div>
-        <p className="takeaway">
+      <Region>
+        <RegionHead title="Error vs amount of SJCET data" note={`(day ${lead})`} />
+        <Takeaway>
           Pretrained models learn SJCET from far less data: with 10% of its training months they already have a lower temperature error than a
           model trained from scratch on all of it. With all the data, XGBoost catches up. One day ahead, simple persistence
           ("tomorrow = today") is still hard to beat, because the register's readings change very little from day to day.
           Error bars show the spread over three training seeds.
-        </p>
+        </Takeaway>
         <Load q={metrics} height={320}>{(m) => <Ablation m={m} target={target} lead={lead} />}</Load>
-      </section>
+      </Region>
 
-      <section className="card mt">
-        <div className="card-head"><h2>All models <small>(all training months, day {lead})</small></h2></div>
-        <p className="takeaway">Lower RMSE is better; best per column in green. Scores are means over the training seeds. Persistence can only be scored on days that follow a reading, so it covers fewer days.</p>
+      <Region className="mt-12">
+        <RegionHead title="All models" note={`(all training months, day ${lead})`} />
+        <Takeaway>Lower RMSE is better; the best figure in each column is circled in green. Scores are means over the training seeds. Persistence can only be scored on days that follow a reading, so it covers fewer days.</Takeaway>
         <Load q={metrics} height={260}>{(m) => <MetricsTable m={m} lead={lead} />}</Load>
-      </section>
+      </Region>
 
-      <section className="card mt">
-        <div className="card-head" style={{ flexWrap: 'wrap' }}>
-          <h2>Forecast vs observed, test period <small>(day {lead})</small></h2>
-          <select className="inline" value={run} onChange={(e) => setRun(e.target.value)} aria-label="Model">
+      <Region className="mt-12">
+        <RegionHead title="Forecast vs observed, test period" note={`(day ${lead})`}>
+          <select className={selectInline} value={run} onChange={(e) => setRun(e.target.value)} aria-label="Model">
             {Object.entries(RUNS).filter(([, label]) => !metrics.data || metrics.data.models.some((x) => x.name === label)).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
-        </div>
-        <p className="takeaway">Points on the dashed diagonal are perfect forecasts. This shows one training run (seed 0), the one the Forecast page uses.</p>
+        </RegionHead>
+        <Takeaway>Points on the dashed diagonal are perfect forecasts. This shows one training run (seed 0), the one the Forecast page uses.</Takeaway>
         <Load q={test} height={300}>{(rows) => <TestPlots rows={rows} target={target} />}</Load>
-      </section>
+      </Region>
 
-      <section className="card mt">
-        <div className="card-head"><h2>Error by season <small>(day 1)</small></h2></div>
-        <p className="takeaway">The monsoon seasons are the hardest to forecast for rain; temperature errors are largest in winter.</p>
+      <Region className="mt-12">
+        <RegionHead title="Error by season" note="(day 1)" />
+        <Takeaway>The monsoon seasons are the hardest to forecast for rain; temperature errors are largest in winter.</Takeaway>
         <Load q={metrics} height={280}>{(m) => <Seasons m={m} target={target} />}</Load>
-      </section>
+      </Region>
     </>
   )
 }

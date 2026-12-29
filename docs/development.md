@@ -39,7 +39,7 @@ There are no automated tests. Do the check that matches the change:
 | `analysis.py`, `export.py` | Rerun, and compare `metrics.json` with a copy from before |
 | Shell scripts | `bash -n script.sh`; finished runs should print `skip` |
 | API | Start it, open http://localhost:8000/docs, call the changed route |
-| Web app | `npm run build && npm run lint`, then look at the page in light and dark mode |
+| Web app | `npm run build && npm run lint`, then look at the page at desktop and phone widths |
 | Report or paper | `latexmk -pdf`, and look for undefined references |
 
 ## Common tasks

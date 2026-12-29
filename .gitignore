@@ -58,3 +58,7 @@ paper/*.blg
 paper/*.fdb_latexmk
 paper/*.fls
 paper/*.out
+
+# Impeccable design tool: review screenshots and local server state
+.impeccable/review/
+.impeccable/questions/

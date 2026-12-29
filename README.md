@@ -159,8 +159,8 @@ exception is the live-forecast refresh, which runs `model/live.py` on request.
 
 ## Using the app
 
-The sidebar has four pages plus a team tool. The **Dark mode / Light mode** button at the
-bottom of the sidebar switches the theme.
+The navigation along the top has four pages plus a team tool. The app has a single dark
+(blackboard) theme.
 
 ### Forecast
 
