@@ -31,7 +31,7 @@ This is research code run on one laptop, not a production service.
 `model/data/` holds **scripts**; the data itself is in `model/raw/`, `model/processed/` and the root `data/`.
 
 **Not in git** (a fresh clone lacks them): `data/`, `Dataset/`, `About/`, `model/raw/`,
-`model/processed/`, `model/processed_v2/`, `model/outputs/`, `model/outputs_h1/`, `model/outputs_v2/`, `digitization/work/`, `digitization/eval/`,
+`model/processed/`, `model/processed_v2/`, `model/outputs/`, `model/outputs_h1/`, `model/outputs_v2/`, `model/processed_live/`, `model/outputs_live/`, `digitization/work/`, `digitization/eval/`,
 and any `*.csv`, `*.npz`, `*.pt`. If something looks missing, check this list before assuming a bug.
 
 ## Data flow
@@ -59,6 +59,7 @@ cd digitization && uv run python assemble.py          # rebuild sjcet_daily_v2.c
 cd model && uv run python predict.py 2015-07-10       # one forecast; good smoke test (< 2 min)
 cd model && ./run_stage3.sh                           # after stages 1–2: ablation to export (hours)
 cd model && ./run_all.sh                              # everything (many hours)
+cd model && uv run python refresh.py --status         # automatic update: data, live model, last comparisons
 cd frontend/web && npm run build && npm run lint      # type-check, build, lint
 ```
 
@@ -100,6 +101,8 @@ Test 2015–2016, day 1, all SJCET training months, mean of 3 seeds (RMSE in °C
   exactly ([why](docs/reproducibility.md#how-the-current-checkpoints-were-made)).
 - **Do not pick models or settings on the 2015–2016 test years.** Stage-3 length comes from `cv.py`.
 - **Do not run `live.py`, `predict.py` or the app's refresh during training** on the 7.6 GB laptop: it runs out of memory.
+- **Do not mix the live model with the results.** `refresh.py` retrains on 2017 onwards, in `outputs_live/`. Its scores
+  are not comparable with the published ones. It must never train on config `live.held_out` or the check months.
 - **Do not overwrite `Report/data/metrics.json`** with current metrics: the report's text matches the frozen copy.
 - **Do not commit datasets or outputs.** The GitHub repository is public.
 

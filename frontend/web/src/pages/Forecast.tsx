@@ -80,11 +80,11 @@ function Live() {
         <Info size={18} className="mt-[3px] flex-none text-yellow" aria-hidden />
         <div className="max-w-[110ch] text-chalk-2">
           <strong className="text-chalk">Live forecast, issued from data through {fmtDate(fc.issued, { day: 'numeric', month: 'long', year: 'numeric' })}.</strong>{' '}
-          <span className="md:hidden">Made from regional reanalysis only.</span>
+          <span className="md:hidden">Made from regional reanalysis and NOAA stations.</span>
           <span className="hidden md:inline">
             NASA POWER publishes about 3 days late, so "today" is {cards[0]?.lead_days ?? '–'} days ahead of the newest data. The SJCET register has
-            no readings after June 2022 and {stations.filter((s) => s.days_with_data > 0).length} of {stations.length} nearby NOAA stations have
-            published recent data, so this forecast comes from regional reanalysis.
+            no readings after June 2022, so this forecast comes from regional reanalysis
+            and {stations.filter((s) => s.days_with_data > 0).length} of {stations.length} nearby NOAA stations with recent data.
           </span>
           {stale && ' This forecast no longer reaches today: refresh it.'}
           <div className="mt-3 flex flex-wrap items-center gap-3.5">

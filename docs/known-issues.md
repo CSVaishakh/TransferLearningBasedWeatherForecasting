@@ -19,7 +19,7 @@ Reviewed 2026-12-29.
 - **Rain is weakly predictable** at a single gauge (62–63% rain/no-rain accuracy on day 1).
 - **Humidity at SJCET is unreliable**, because the register has no true daily mean temperature.
 - **Live forecasts are weaker than the headline scores.** With no recent SJCET readings (the register ends in June 2022), day-1 Tmax error for 1→3
-  rises from 1.45 to 2.02 °C. NOAA stations often have no recent data either.
+  rises from 1.45 to 2.02 °C.
 
 ## Data
 
@@ -37,7 +37,8 @@ Reviewed 2026-12-29.
 - **`run_all.sh` does not reproduce `s1` and `s12` exactly** ([details](reproducibility.md#how-the-current-checkpoints-were-made)).
 - **Model labels are repeated** in Python, the API and the web app and must match exactly
   ([list](../AGENTS.md#change-one-change-the-other)).
-- **`live.py` parses GSOD separately from `build_dataset.py`** and skips its range checks.
+- **NOAA data changes source in August 2025.** GSOD ended, and its successor SSOD has slightly different daily
+  values and no record for Coimbatore ([sources.py](../model/sources.py)). Only the live model uses it.
 - **Two saturation-pressure formulas:** 17.67/243.5 in digitization and `build_dataset.py`, 17.62/243.12 in `wx.rh_from`.
   The difference is negligible, and unifying them would change published numbers.
 - **The Review Tool** is a placeholder until something writes `cells.csv`.

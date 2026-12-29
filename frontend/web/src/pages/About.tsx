@@ -54,7 +54,7 @@ export default function About() {
           <ul className={list}>
             <li><strong className="text-chalk">SJCET weather register</strong>, St. Joseph's College of Engineering and Technology, Palai</li>
             <li><strong className="text-chalk">NASA POWER</strong> daily reanalysis (MERRA-2 based), NASA Langley Research Center</li>
-            <li><strong className="text-chalk">NOAA GSOD</strong> Global Surface Summary of the Day, NOAA National Centers for Environmental Information</li>
+            <li><strong className="text-chalk">NOAA GSOD</strong> Global Surface Summary of the Day (to August 2025) and its successor SSOD, NOAA National Centers for Environmental Information</li>
             <li>Map tiles © OpenStreetMap contributors</li>
           </ul>
         </Region>

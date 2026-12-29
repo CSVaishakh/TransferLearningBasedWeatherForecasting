@@ -53,6 +53,33 @@ gsod:
   min_coverage_pct: 50
   exclude: ["43372099999"]   # Thiruvananthapuram Intl: 3 km from 43371099999, keep one
 
+# NOAA ended GSOD in August 2025. Its successor SSOD continues these stations (sources.py).
+ssod:
+  first_year: 2022             # from here for the overlap with GSOD that gives the max/min offsets
+  stations:                    # GSOD id: GHCN id
+    "43295099999": INMU0020525   # Bangalore
+    "43284099999": INU043284-1   # Mangalore
+    "43371099999": INMU0020531   # Thiruvananthapuram
+    "43314099999": INM00043314   # Kozhikode
+    "43353099999": INI0000VOCI   # Cochin: the international airport, 26 km from the GSOD station
+  no_rain: ["43353099999"]     # its rain disagrees with GSOD and reaches 900 mm/day
+
+# The automatic update (refresh.py): newest data every day, a retrained model every `retrain_days`.
+# It writes only processed_live/ and outputs_live/; the published experiment is not touched.
+live:
+  refetch_days: 120            # NASA revises recent values for about 3 months
+  retrain_days: 30
+  regional_epochs: 4           # stage 2, continuing from the model in use
+  local_epochs: 6              # stage 3 with the register to 2020: cross-validated (outputs_v2/cv_epochs.json, ext_)
+  # Never trained on by the live model, so its SJCET scores stay honest (val, test and test2 above):
+  held_out: [[2014-01-01, 2016-12-31], [2021-01-01, 2022-06-30]]
+  # Every 5th month from here is also never trained on; new and current model are compared on them.
+  # 5 has no common factor with 12, so the check months move through all seasons.
+  # From 2017 so that they include SJCET readings (to 2020): 2014 alone is atypical and misled the check.
+  check_from: 2017-01-01
+  check_every: 5
+  local_tolerance: 0.01        # a new model may be at most 1% worse at SJCET than the best so far
+
 graph:
   k: 8
 

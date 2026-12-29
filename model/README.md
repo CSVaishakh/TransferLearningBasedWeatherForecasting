@@ -60,7 +60,11 @@ checkpoints were trained, and what to rebuild after a change: [docs/reproducibil
 | [analysis.py](analysis.py) | Full-data robustness checks: mean ± sd over seeds, skill scores, scores on the days persistence covers and without stuck-thermometer days, block-bootstrap and Diebold–Mariano tests → `outputs/analysis.json` |
 | [export.py](export.py) | Collects all runs into `outputs/metrics.json`, `graph.json` and figures |
 | [predict.py](predict.py) | Replay forecasts for past issue dates |
-| [live.py](live.py) | Live forecast from the newest NASA POWER and GSOD data |
+| [live.py](live.py) | Live forecast from the newest NASA POWER and NOAA SSOD data |
+| [refresh.py](refresh.py) | The automatic update: newest data, live forecast, monthly retraining with a comparison before the new model is used ([below](#automatic-update)) |
+| [update_data.py](update_data.py), [sources.py](sources.py) | Download the days after 2025 (NASA POWER, NOAA SSOD) to `raw/recent/` |
+| [score_live.py](score_live.py) | Compares the retrained model with the one in use, on months neither was trained on |
+| [install_timer.sh](install_timer.sh) | Runs `refresh.py` daily |
 | [run_all.sh](run_all.sh) | Full experiment: dataset, stages 1–2, then `run_stage3.sh` |
 | [run_stage3.sh](run_stage3.sh) | Everything after stage 2, from existing `s1`/`s12` checkpoints: baselines, `run_stage3_cv.sh`, analysis, export, replay forecasts |
 | [run_climfill.sh](run_climfill.sh) | Side experiment (incomplete): stage-3 runs with SJCET climatology fed in place of missing readings. Stops early on 2014, so not comparable with the main ablation |
@@ -229,7 +233,7 @@ the one that was cut off. Append to the log with `>>` to keep the earlier part.
 
 `live.py` makes a forecast from the latest data:
 1. Finds the reanalysis nodes in SJCET's 4-hop neighbourhood (the only nodes that affect its output).
-2. Fetches recent NASA POWER data for them and the latest NOAA GSOD files for the stations.
+2. Fetches recent NASA POWER data for them and the latest NOAA SSOD files for the stations (GSOD ended in August 2025).
 3. Issues the forecast from the last complete day, so today is usually lead day 4.
 4. Writes `outputs/forecasts/live.json`, including the last 14 days of reanalysis at SJCET.
 
@@ -237,8 +241,40 @@ The SJCET register has no readings after June 2022, so SJCET's own inputs are em
 forecast relies on regional data. The model saw such gaps on every weekend and holiday during
 training. The Results page's "live-like test" scores the models under the same conditions.
 
-Options: `--run <run-id>` (default `s123_f1.0_s0`), `--workers N` (parallel downloads).
+Options: `--run <run-id>` (default: the model kept by `refresh.py`, else `s123_f1.0_s0`), `--workers N` (parallel downloads).
 The web app's **Refresh with latest data** button runs this script.
+
+## Automatic update
+
+```bash
+./install_timer.sh                     # run it every day (systemd user timer); --remove to stop
+uv run python refresh.py               # run it now
+uv run python refresh.py --status      # how far the data reaches, model in use, last comparisons
+```
+
+Every day `refresh.py` fetches the newest NASA POWER and NOAA days and remakes the live forecast. Every 30 days it
+also retrains: it rebuilds the dataset, continues stage 2 (region + stations) from the model in use, and fine-tunes
+stage 3 on SJCET. Settings are in the `live` block of `config.yaml`.
+
+**More data does not always give a better model**, so the new one has to earn its place. Both are scored on
+data neither was trained on:
+
+| Check | Data | Rule |
+|---|---|---|
+| Region | Kerala grid and NOAA stations, every 5th month since January 2017 (moves through all seasons) | lower loss |
+| SJCET | 2014 and the same check months of 2017–2020, with SJCET's own inputs hidden as in a live forecast | at most 1% worse than the best so far |
+
+If either fails, the old model stays. Every comparison is kept in `outputs_live/history.jsonl`, and the previous
+model in `outputs_live/champion_old/`.
+
+- **What cannot improve this way:** SJCET itself. The register ends in June 2022, so new data only teaches the model
+  about the region. If more register pages are transcribed and `assemble.py` is run, the next retraining uses them.
+- **NOAA ended GSOD in August 2025.** `sources.py` continues 5 of the 6 stations from its successor, SSOD, and
+  corrects the max/min offset. Coimbatore has no successor and counts as missing.
+- **The published results are separate.** Nothing here writes to `processed/`, `outputs/runs/` or `metrics.json`.
+  2014–2016 and January 2021 – June 2022 are never trained on.
+- **Memory:** training and a forecast do not fit together, so while a retraining runs the app's refresh button
+  reports that an update is running.
 
 ## Outputs
 

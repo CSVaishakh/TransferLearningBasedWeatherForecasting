@@ -241,6 +241,7 @@ uv run python data/download_power.py   # ~1 h, resumable
 uv run python data/download_gsod.py    # NOAA stations, about an hour, resumable
 ./run_all.sh                           # resumable; SEEDS="0" ./run_all.sh is quicker
 uv run python live.py                  # today's live forecast
+./install_timer.sh                     # optional: daily data and forecast, monthly retraining
 
 # 3. Start the app
 cd .. && ./start.sh

@@ -81,6 +81,8 @@ Producers: `model/predict.py --export`, `model/live.py`. Consumers: `/api/foreca
 - `live.json` has no `observed`. It adds `mode: "live"`, `generated`, `data_through`, `days[].lead_days`,
   `recent` (last 14 days of reanalysis at SJCET, **not** readings) and `inputs` (which sources had data).
 
+In `live.json`, `model.run_id` is `live_<date>` when a refreshed model is in use (`model/refresh.py`).
+
 ## 5. `model/outputs/metrics.json`
 
 Producer: `model/export.py`. Consumers: `GET /api/metrics`, the Results page.

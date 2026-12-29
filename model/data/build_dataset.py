@@ -1,13 +1,19 @@
 """Stack NASA POWER grid nodes, GSOD station nodes and the digitized SJCET register into one array + graph.
 
     uv run python data/build_dataset.py
+    WX_PROC=processed_live WX_OUTS=outputs_live uv run python data/build_dataset.py --recent
+
+--recent (used by refresh.py) adds the newer days in raw/recent/ from update_data.py and ends the
+dataset on the last day that every POWER node has.
 
 Writes processed/dataset.npz (X [T, N, V] float32 with NaN = missing, dates),
 processed/nodes.csv, processed/graph.pt and outputs/graph.json.
 """
+import argparse
 import json
 import os
 import pathlib
+import sys
 
 import numpy as np
 import pandas as pd
@@ -17,16 +23,22 @@ import yaml
 HERE = pathlib.Path(__file__).resolve().parent.parent
 CFG = yaml.safe_load((HERE / "config.yaml").read_text())
 RAW = HERE / "raw"
+sys.path.insert(0, str(HERE))
+from sources import RECENT, load_offsets, parse_ssod  # noqa: E402
 # WX_PROC / WX_OUTS as in wx.py, e.g. WX_PROC=processed_v2 WX_OUTS=outputs_v2
 PROC, OUTS = HERE / os.environ.get("WX_PROC", "processed"), HERE / os.environ.get("WX_OUTS", "outputs")
 VARS = [name for _, name in CFG["power"]["variables"]]  # tmax tmin tmean td rain ps u10 v10 tcc
 
 
-def load_power(dates):
+def load_power(dates, recent=False):
     nodes = pd.read_csv(RAW / "power" / "nodes.csv")
     X = np.full((len(dates), len(nodes), len(VARS)), np.nan, np.float32)
     for i, f in enumerate(nodes.file):
-        df = pd.read_csv(RAW / "power" / f, index_col="date", parse_dates=True).reindex(dates)
+        df = pd.read_csv(RAW / "power" / f, index_col="date", parse_dates=True)
+        if recent:
+            df = pd.concat([df, pd.read_csv(RECENT / "power" / f, index_col="date", parse_dates=True)])
+            df = df[~df.index.duplicated()]
+        df = df.reindex(dates)
         df["ps"] = df["ps"] * 10  # kPa -> hPa
         X[:, i] = df[VARS].to_numpy(np.float32)
     nodes = nodes.assign(id=nodes.file.str.removesuffix(".csv"), name="",
@@ -40,7 +52,7 @@ def f_to_c(s, missing=9999.9):
     return ((s.where(s < missing - 1)) - 32) * 5 / 9
 
 
-def load_gsod(dates):
+def load_gsod(dates, recent=False):
     g = CFG["gsod"]
     st = pd.read_csv(RAW / "gsod" / "kerala_stations.csv", dtype={"id": str})
     st = st[(st.coverage_pct >= g["min_coverage_pct"]) & ~st.id.isin(g["exclude"])]
@@ -48,6 +60,7 @@ def load_gsod(dates):
     reg["id"] = reg.USAF + reg.WBAN
     elev = reg.set_index("id")["ELEV(M)"].astype(float)
     X = np.full((len(dates), len(st), len(VARS)), np.nan, np.float32)
+    offsets = load_offsets()
     for i, sid in enumerate(st.id):
         files = sorted((RAW / "gsod" / "kerala").glob(f"*/{sid}.csv"))
         df = pd.concat(pd.read_csv(f, dtype=str) for f in files)
@@ -63,6 +76,10 @@ def load_gsod(dates):
         for v in ("tmax", "tmin", "tmean"):
             cols[v] = cols[v].mask(bad_t)
         cols["rain"] = cols["rain"].where(cols["rain"] <= 500)
+        if recent:  # SSOD from the day after the station's last GSOD row
+            x = parse_ssod(sid, sorted((RECENT / "ssod").glob(f"[0-9]*/{sid}.csv")), offsets)
+            x = x[x.index > df.DATE.dropna().index.max()].reindex(dates)
+            cols = {name: s.fillna(x[name]) for name, s in cols.items()}
         for name, s in cols.items():
             X[:, i, VARS.index(name)] = s.to_numpy(np.float32)
     nodes = pd.DataFrame({"id": st.id.values, "kind": "gsod", "region": "station", "name": st.name.values,
@@ -137,12 +154,20 @@ def build_graph(nodes, k):
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--recent", action="store_true", help="add raw/recent/ (not for the published dataset)")
+    recent = ap.parse_args().recent
+    if recent and PROC.name == "processed":
+        raise SystemExit("--recent would overwrite the published dataset: set WX_PROC, e.g. processed_live")
     PROC.mkdir(exist_ok=True)
     OUTS.mkdir(exist_ok=True)
     y0, y1 = CFG["power"]["years"]
-    dates = pd.date_range(f"{y0}-01-01", f"{y1}-12-31", freq="D")
-    Xp, np_ = load_power(dates)
-    Xg, ng = load_gsod(dates)
+    end = f"{y1}-12-31"
+    if recent:
+        end = json.loads((RECENT / "status.json").read_text())["power_through"]
+    dates = pd.date_range(f"{y0}-01-01", end, freq="D")
+    Xp, np_ = load_power(dates, recent)
+    Xg, ng = load_gsod(dates, recent)
     Xs, ns = load_sjcet(dates)
     X = np.concatenate([Xp, Xg, Xs], axis=1)
     nodes = pd.concat([np_, ng, ns], ignore_index=True)

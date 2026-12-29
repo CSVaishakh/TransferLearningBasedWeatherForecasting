@@ -2,20 +2,20 @@
 
     uv run python live.py [--run s123_f1.0_s0] [--workers 6]
 
+Without --run or --init it uses the model kept up to date by refresh.py
+(outputs_live/champion/), or the published default if there is none.
+
 Only the local node's `layers`-hop neighbourhood affects its forecast, so we fetch
-recent NASA POWER data for those grid nodes and the latest NOAA GSOD files for those
+recent NASA POWER data for those grid nodes and the latest NOAA SSOD files for those
 stations, build the 7-day input window ending on the last day POWER has complete,
-and run the fine-tuned model. The SJCET register has no readings after 2016, so the
+and run the fine-tuned model. The SJCET register has no readings after June 2022, so the
 SJCET node's own inputs are empty (the model saw such gaps on every weekend/holiday).
 
 Writes outputs/forecasts/live.json (docs/data-contracts.md §4 plus `mode`, `data_through`
 and `recent`: the last 14 days of reanalysis at SJCET for context).
 """
 import argparse
-import io
 import json
-import urllib.error
-import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 
@@ -24,64 +24,42 @@ import pandas as pd
 import torch
 from torch_geometric.utils import k_hop_subgraph
 
+from sources import fetch_power, fetch_ssod, load_offsets, parse_ssod
 from train import predict as run_model
 from train import stage_setup
+from refresh import CHAMPION, hold_lock
 from wx import CFG, DEFAULT_RUN, H, K, NREG, OUTS, RAIN, RAIN_THR, Data, WeatherGNN, load_weights, rh_from
 
-POWER_URL = ("https://power.larc.nasa.gov/api/temporal/daily/point?parameters={params}"
-             "&community=AG&longitude={lon}&latitude={lat}&start={start}&end={end}&format=JSON")
-GSOD_URL = "https://www.ncei.noaa.gov/data/global-summary-of-the-day/access/{year}/{id}.csv"
 IST = timezone(timedelta(hours=5, minutes=30))
 CORE = ["tmax", "tmin", "tmean", "td", "rain", "ps", "u10", "v10"]  # must be present for a day to count as complete
 
 
-def fetch_power(lat, lon, start, end):
-    p = CFG["power"]
-    url = POWER_URL.format(params=",".join(v for v, _ in p["variables"]), lat=lat, lon=lon,
-                           start=start.strftime("%Y%m%d"), end=end.strftime("%Y%m%d"))
-    for attempt in range(4):
-        try:
-            with urllib.request.urlopen(url, timeout=120) as r:
-                d = json.load(r)
-            break
-        except Exception:
-            if attempt == 3:
-                raise
-    par = d["properties"]["parameter"]
-    df = pd.DataFrame({name: par[v] for v, name in p["variables"]})
-    df.index = pd.to_datetime(df.index, format="%Y%m%d")
-    df = df.replace(-999.0, np.nan)
+def fetch_recent_power(lat, lon, start, end):
+    df = fetch_power(lat, lon, start, end)
     df["ps"] = df["ps"] * 10  # kPa -> hPa, as in build_dataset
     return df
 
 
-def fetch_gsod(sid, years):
-    """Latest GSOD rows for a station (converted like build_dataset); empty if not published yet."""
-    frames = []
-    for y in years:
-        try:
-            with urllib.request.urlopen(GSOD_URL.format(year=y, id=sid), timeout=60) as r:
-                frames.append(pd.read_csv(io.BytesIO(r.read()), dtype=str))
-        except urllib.error.HTTPError:
-            continue
-    if not frames:
-        return pd.DataFrame()
-    df = pd.concat(frames)
-    df.index = pd.to_datetime(df.DATE)
-    num = lambda c, miss: pd.to_numeric(df[c], errors="coerce").where(lambda s: s < miss - 0.5)
-    f2c = lambda c: (num(c, 9999.9) - 32) * 5 / 9
-    prcp = num("PRCP", 99.99).where(df.PRCP_ATTRIBUTES.str.strip() != "I") * 25.4
-    return pd.DataFrame({"tmax": f2c("MAX"), "tmin": f2c("MIN"), "tmean": f2c("TEMP"), "td": f2c("DEWP"), "rain": prcp})
+def fetch_station(sid, years):
+    """Latest NOAA rows for a station (SSOD, the successor of GSOD); empty if there are none."""
+    bodies = [b for b in (fetch_ssod(sid, y) for y in years) if b]
+    return parse_ssod(sid, bodies, load_offsets()).astype(float)
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", default=DEFAULT_RUN)
+    ap.add_argument("--run", default=None, help=f"a run in outputs/runs (default: the refreshed model, else {DEFAULT_RUN})")
     ap.add_argument("--init", default=None, help="checkpoint path (default outputs/runs/<run>/best.pt)")
     ap.add_argument("--workers", type=int, default=6)
     a = ap.parse_args()
+    lock = hold_lock()  # noqa: F841  (held until exit) training and a forecast do not fit in memory together
 
-    ck = torch.load(a.init or OUTS / "runs" / a.run / "best.pt")
+    path = a.init
+    if not path and not a.run and (CHAMPION / "local.pt").exists():
+        path = CHAMPION / "local.pt"
+        a.run = json.loads((CHAMPION / "info.json").read_text())["id"]
+    a.run = a.run or DEFAULT_RUN
+    ck = torch.load(path or OUTS / "runs" / a.run / "best.pt")
     D = Data()
     layers = ck["args"]["layers"]
     vis_full = stage_setup(D, 3, 1.0, 0)[0]
@@ -100,7 +78,7 @@ def main():
     print(f"{len(sub)} nodes in SJCET's {layers}-hop neighbourhood: {len(power_idx)} reanalysis, "
           f"{(nodes.kind == 'gsod').sum()} NOAA, SJCET; fetching POWER {start}..{today}", flush=True)
     with ThreadPoolExecutor(a.workers) as ex:
-        power = list(ex.map(lambda i: fetch_power(nodes.lat[i], nodes.lon[i], start, today), power_idx))
+        power = list(ex.map(lambda i: fetch_recent_power(nodes.lat[i], nodes.lon[i], start, today), power_idx))
 
     # issue date: last day every fetched node has the core variables
     complete = pd.concat([df[CORE].notna().all(axis=1) for df in power], axis=1).all(axis=1)
@@ -113,7 +91,7 @@ def main():
 
     stations = []
     for i in np.flatnonzero(nodes.kind == "gsod"):
-        g = fetch_gsod(nodes.id[i], sorted({issued.year, (issued - timedelta(days=K)).year}))
+        g = fetch_station(nodes.id[i], sorted({issued.year, (issued - timedelta(days=K)).year}))
         n = 0
         if len(g):
             g = g.reindex(dates[:K])

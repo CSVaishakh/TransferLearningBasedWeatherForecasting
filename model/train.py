@@ -22,6 +22,8 @@ final model trains for exactly that many epochs (`--stop-at`), with no early sto
 Options added for the improvement experiments (improve.sh, outputs_v2):
   --gate         persistence gate on the output (wx.WeatherGNN), its new weights at --gate-lr-mult x lr
   --extra-local  A:B  also fine-tune on the local node's months in A..B (e.g. 2017-01-01:2020-12-31)
+  --live         refresh.py's splits: train on every day up to now except config `live.held_out`
+                 and the check months, for a fixed number of epochs (--stop-at)
   --freeze 4     fine-tune only the feed-forward layers, norms and decoder
 Stage 3 also saves local_val_pred.npz (2014) and, if config splits has `test2`, local_test2_pred.npz.
 """
@@ -39,7 +41,24 @@ from torch_geometric.utils import k_hop_subgraph
 from wx import CFG, H, K, NOUT, NREG, OUTS, RAIN, Data, WeatherGNN, batch_graph, load_weights, loss_fn, metrics
 
 
-def stage_setup(D, stage, fraction, seed, cv_year=None, extra=None):
+def live_split(D):
+    """Days [T] the live model may train on, and days in the check months (config `live`)."""
+    c = CFG["live"]
+    held = np.zeros(D.T, bool)
+    for a, b in c["held_out"]:
+        held |= np.asarray((D.dates >= pd.Timestamp(a)) & (D.dates <= pd.Timestamp(b)))
+    month = np.asarray(12 * D.dates.year + D.dates.month)
+    check = np.asarray(D.dates >= pd.Timestamp(c["check_from"])) & (month % c["check_every"] == 0) & ~held
+    return ~held & ~check, check
+
+
+def issue_days(D, days):
+    """Issue days t whose H lead days all lie in the day mask `days`."""
+    t = np.arange(K - 1, D.T - H)
+    return t[days[t[:, None] + np.arange(1, H + 1)[None]].all(1)]
+
+
+def stage_setup(D, stage, fraction, seed, cv_year=None, extra=None, live=False):
     """visible [T, N]: which observations the model may see; w [N]: loss weight per node.
     cv_year (stage 3): that year's local observations are held out of training.
     extra (stage 3): "A:B", local training months beyond the train split (later years)."""
@@ -60,6 +79,8 @@ def stage_setup(D, stage, fraction, seed, cv_year=None, extra=None):
         if extra:
             ea, eb = (pd.Timestamp(s) for s in extra.split(":"))
             in_train |= (D.dates >= ea) & (D.dates <= eb)
+        if live:
+            in_train = live_split(D)[0]
         if cv_year is not None:
             in_train &= D.dates.year != cv_year
             vis[np.asarray(D.dates.year == cv_year), D.local] = False
@@ -75,11 +96,14 @@ def stage_setup(D, stage, fraction, seed, cv_year=None, extra=None):
     return vis, w, None, None
 
 
-def days_for(D, split, vis, w, year=None, period=None):
+def days_for(D, split, vis, w, year=None, period=None, ts=None):
     """Days with at least one weighted, visible target on any of the H lead days.
     year: instead of a config split, the days whose H lead days all lie in that year.
-    period: "A:B" instead of a config split, days whose window and lead days lie in A..B."""
-    if period:
+    period: "A:B" instead of a config split, days whose window and lead days lie in A..B.
+    ts: these issue days instead of a config split."""
+    if ts is not None:
+        pass
+    elif period:
         pa, pb = (pd.Timestamp(s) for s in period.split(":"))
         t = np.arange(K - 1, D.T - H)
         ts = t[np.asarray((D.dates[t - K + 1] >= pa) & (D.dates[t + H] <= pb))]
@@ -147,7 +171,10 @@ def main():
     ap.add_argument("--eval-only", action="store_true", help="no training: evaluate --init at the current local node")
     ap.add_argument("--clim-fill", action="store_true",
                     help="stage 3: feed the local node's day-of-year climatology (from its visible training months) in place of missing inputs")
+    ap.add_argument("--live", action="store_true", help="splits of the automatic update (config `live`); needs --stop-at")
     a = ap.parse_args()
+    if a.live and not a.stop_at:
+        ap.error("--live needs --stop-at: choosing the epoch on the check months would bias the comparison")
     defaults = {1: (12, 1e-3), 2: (10, 3e-4), 3: (25, 1e-4 if a.init else 1e-3)}
     epochs = a.epochs or defaults[a.stage][0]
     lr = a.lr or defaults[a.stage][1]
@@ -158,7 +185,7 @@ def main():
     out = OUTS / ("cv" if a.cv_year else "runs") / a.run_id
     out.mkdir(parents=True, exist_ok=True)
     D = Data()
-    vis, w, n_months, n_avail = stage_setup(D, a.stage, a.fraction, a.seed, a.cv_year, a.extra_local)
+    vis, w, n_months, n_avail = stage_setup(D, a.stage, a.fraction, a.seed, a.cv_year, a.extra_local, a.live)
     if a.stage == 3:  # only the local node is scored: its `layers`-hop neighbourhood gives identical outputs
         sub, ei_s, _, emask = k_hop_subgraph(D.local, a.layers, D.edge_index, relabel_nodes=True, num_nodes=D.N)
         sub = sub.numpy()
@@ -168,6 +195,11 @@ def main():
         if a.clim_fill:
             print(f"climatology fill from {D.set_local_clim(vis)} visible training days", flush=True)
     tr, va, te = (days_for(D, s, vis, w) for s in ("train", "val", "test"))
+    if a.live:  # SJCET has no recent readings: stage 3 logs its loss on 2014 only; score_live.py does the check
+        train_days, check_days = live_split(D)
+        tr = days_for(D, None, vis, w, ts=issue_days(D, train_days))
+        if a.stage < 3:
+            va = days_for(D, None, vis, w, ts=issue_days(D, check_days))
     if a.extra_local and a.stage == 3:
         ex = days_for(D, None, vis, w, period=a.extra_local)
         if a.cv_year:
