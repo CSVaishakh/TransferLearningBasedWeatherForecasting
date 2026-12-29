@@ -132,7 +132,7 @@ def main():
     doy = dates.dayofyear.to_numpy()
     D.doy = np.stack([np.sin(2 * np.pi * doy / 365.25), np.cos(2 * np.pi * doy / 365.25)], 1).astype(np.float32)
 
-    model = WeatherGNN(ck["in_dim"], hidden=ck["args"]["hidden"], layers=layers)
+    model = WeatherGNN(ck["in_dim"], hidden=ck["args"]["hidden"], layers=layers, gate=ck["args"].get("gate", False))
     load_weights(model, ck["model"])
     t = K - 1
     p = run_model(model, D, np.array([t]), np.ones((D.T, D.N), bool), D.edge_index, D.edge_attr)[0, D.local]

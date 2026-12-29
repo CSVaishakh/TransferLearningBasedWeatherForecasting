@@ -3,11 +3,13 @@ Dataset/
 About/
 model/raw/
 model/processed/
+model/processed_v2/
 digitization/eval/
 
 # Model outputs: checkpoints, predictions, results
 model/outputs/
 model/outputs_h1/
+model/outputs_v2/
 
 # Data file types anywhere in the repo
 *.csv

@@ -29,6 +29,7 @@ splits:
   train: [1990-01-01, 2013-12-31]
   val:   [2014-01-01, 2014-12-31]
   test:  [2015-01-01, 2016-12-31]
+  test2: [2021-01-01, 2022-06-30]   # later test period, register v2 only (outputs_v2); never trained on
 
 # NASA POWER (MERRA-2 based daily reanalysis, ~0.5°x0.625°): fast per-point API, no key.
 # Used instead of the CDS download, whose queue was too slow for the deadline.

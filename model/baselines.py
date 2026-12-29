@@ -9,6 +9,7 @@ climatology    day-of-year mean of the station's training months, smoothed +-15 
 reanalysis     NASA POWER value at the nearest grid node on the target day (not a forecast:
                shows how far gridded reanalysis is from the station)
 xgboost        station's last 7 days + nearest grid node's last 7 days + day of year, one model per lead day
+xgboost_x, climatology_x (--extra-local A:B)  the same, also fitted on the local months in A..B
 Writes outputs/baselines.json (one entry per model / fraction / seed, metrics per lead day) and
 outputs/baselines/<model>_f<fraction>_s<seed>.npz with the per-day predictions, in the format of
 outputs/runs/*/local_test_pred.npz (for analysis.py).
@@ -59,6 +60,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--fractions", type=float, nargs="+", default=[0.1, 0.25, 0.5, 1.0])
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1, 2])
+    ap.add_argument("--extra-local", default=None,
+                    help="A:B: also fit xgboost/climatology with the local months in A..B (saved as xgboost_x, climatology_x, fraction 1.0)")
     a = ap.parse_args()
     D = Data()
     loc = D.local
@@ -67,56 +70,89 @@ def main():
     near = int(fine[np.argmin(d.to_numpy())])
     P = physical(D)
     vis_all, w3, _, _ = stage_setup(D, 3, 1.0, 0)
-    te = days_for(D, "test", vis_all, w3)
-    a_, b_ = (pd.Timestamp(s) for s in CFG["splits"]["train"])
-    in_train = (D.dates >= a_) & (D.dates <= b_)
+    # test = the reported period; val (2014) is used only to fit stacking weights (stack.py); test2 if configured
+    sets = {"test": days_for(D, "test", vis_all, w3), "val": days_for(D, "val", vis_all, w3)}
+    if "test2" in CFG["splits"]:
+        t2 = days_for(D, "test2", vis_all, w3)
+        if len(t2):
+            sets["test2"] = t2
     leads = range(1, H + 1)
 
     rows = []
     pred_dir = OUTS / "baselines"
-    pred_dir.mkdir(exist_ok=True)
-    obs_all = np.stack([P[te + d, loc] for d in leads], 1)  # [n, H, NREG]
-    issued = D.dates[te].strftime("%Y-%m-%d").to_numpy()
-    dates = D.dates[te + 1].strftime("%Y-%m-%d").to_numpy()
+    pred_dir.mkdir(parents=True, exist_ok=True)
 
-    def add(name, frac, seed, preds):
-        """preds: one [len(te), NREG] array per lead day. `metrics` = lead day 1."""
-        by_lead = [metrics(p, P[te + d, loc]) for d, p in zip(leads, preds)]
-        np.savez_compressed(pred_dir / f"{name}_f{frac}_s{seed}.npz", issued=issued, dates=dates,
-                            pred=np.stack(preds, 1).astype(np.float32), obs=obs_all.astype(np.float32))
-        rows.append({"model": name, "local_fraction": frac, "seed": seed, "metrics": by_lead[0],
-                     "metrics_by_lead": by_lead})
-        print(f"{name:12s} f={frac:<5} s={seed}  " + "  ".join(
-            f"d{d}: tmax {m['tmax_c']['rmse']:.2f} tmin {m['tmin_c']['rmse']:.2f} rain {m['rain']['rmse']:.2f}"
-            for d, m in zip(leads, by_lead)), flush=True)
+    def add(name, frac, seed, fn):
+        """fn(ts) -> one [len(ts), NREG] array per lead day. `metrics` = test, lead day 1."""
+        z, row = {}, {"model": name, "local_fraction": frac, "seed": seed}
+        for s, ts in sets.items():
+            preds = fn(ts)
+            sfx = "" if s == "test" else f"_{s}"
+            z[f"issued{sfx}"] = D.dates[ts].strftime("%Y-%m-%d").to_numpy()
+            z[f"pred{sfx}"] = np.stack(preds, 1).astype(np.float32)
+            z[f"obs{sfx}"] = np.stack([P[ts + d, loc] for d in leads], 1).astype(np.float32)
+            if s == "test":
+                z["dates"] = D.dates[ts + 1].strftime("%Y-%m-%d").to_numpy()
+            if s != "val":
+                row[f"metrics_by_lead{sfx}"] = [metrics(p, P[ts + d, loc]) for d, p in zip(leads, preds)]
+        row["metrics"] = row["metrics_by_lead"][0]
+        np.savez_compressed(pred_dir / f"{name}_f{frac}_s{seed}.npz", **z)
+        rows.append(row)
+        print(f"{name:14s} f={frac:<5} s={seed}  " + "  ".join(
+            f"d{d}: tmax {m['tmax_c']['rmse']:.2f} tmin {m['tmin_c']['rmse']:.2f}"
+            for d, m in zip(leads, row["metrics_by_lead"])), flush=True)
 
-    add("persistence", 1.0, 0, [P[te, loc] for d in leads])
+    add("persistence", 1.0, 0, lambda ts: [P[ts, loc] for d in leads])
     last = pd.DataFrame(P[:, loc]).ffill(limit=7).to_numpy()  # latest reading, at most 7 days old
-    add("persistence_last", 1.0, 0, [last[te] for d in leads])
-    add("reanalysis", 1.0, 0, [P[te + d, near] for d in leads])
+    add("persistence_last", 1.0, 0, lambda ts: [last[ts] for d in leads])
+    add("reanalysis", 1.0, 0, lambda ts: [P[ts + d, near] for d in leads])
+
+    def fit(vis, seed, extra=None):
+        a_, b_ = (pd.Timestamp(s) for s in CFG["splits"]["train"])
+        in_train = (D.dates >= a_) & (D.dates <= b_)
+        tr_all = days_for(D, "train", vis, w3)
+        if extra:
+            ea, eb = (pd.Timestamp(s) for s in extra.split(":"))
+            in_train |= (D.dates >= ea) & (D.dates <= eb)
+            tr_all = np.union1d(tr_all, days_for(D, None, vis, w3, period=extra))
+        train_days = np.flatnonzero(vis[:, loc] & np.asarray(in_train))
+        clim = lambda ts: [climatology(P[:, loc], D.dates, train_days, ts + d - 1) for d in leads]
+        models = {}
+        for d in leads:  # one model per lead day and target
+            tr = tr_all[vis[tr_all + d, loc]]
+            Xtr = features(D, tr, loc, near)
+            for j in range(NREG):
+                y = P[tr + d, loc, j]
+                y = np.log1p(y) if j == RAIN else y
+                ok = ~np.isnan(y)
+                m = xgb.XGBRegressor(n_estimators=300, max_depth=5, learning_rate=0.05, subsample=0.8,
+                                     colsample_bytree=0.8, random_state=seed, n_jobs=8)
+                models[d, j] = m.fit(Xtr[ok], y[ok])
+
+        def xg(ts):
+            X = features(D, ts, loc, near)
+            out = []
+            for d in leads:
+                pred = np.full((len(ts), NREG), np.nan)
+                for j in range(NREG):
+                    p = models[d, j].predict(X)
+                    pred[:, j] = np.clip(np.expm1(p), 0, None) if j == RAIN else p
+                out.append(pred)
+            return out
+        return clim, xg
+
     for frac in a.fractions:
         for seed in a.seeds:  # at 100% the months are fixed; the seed varies XGBoost's subsampling
             vis, _, _, _ = stage_setup(D, 3, frac, seed)
-            train_days = np.flatnonzero(vis[:, loc] & in_train)
-            add("climatology", frac, seed, [climatology(P[:, loc], D.dates, train_days, te + d - 1) for d in leads])
-            tr_all = days_for(D, "train", vis, w3)
-            Xte = features(D, te, loc, near)
-            preds = []
-            for d in leads:  # one model per lead day and target
-                tr = tr_all[vis[tr_all + d, loc]]
-                Xtr = features(D, tr, loc, near)
-                pred = np.full((len(te), NREG), np.nan)
-                for j in range(NREG):
-                    y = P[tr + d, loc, j]
-                    y = np.log1p(y) if j == RAIN else y
-                    ok = ~np.isnan(y)
-                    m = xgb.XGBRegressor(n_estimators=300, max_depth=5, learning_rate=0.05, subsample=0.8,
-                                         colsample_bytree=0.8, random_state=seed, n_jobs=8)
-                    m.fit(Xtr[ok], y[ok])
-                    p = m.predict(Xte)
-                    pred[:, j] = np.clip(np.expm1(p), 0, None) if j == RAIN else p
-                preds.append(pred)
-            add("xgboost", frac, seed, preds)
+            clim, xg = fit(vis, seed)
+            add("climatology", frac, seed, clim)
+            add("xgboost", frac, seed, xg)
+    if a.extra_local:
+        for seed in a.seeds:
+            vis, _, _, _ = stage_setup(D, 3, 1.0, seed, extra=a.extra_local)
+            clim, xg = fit(vis, seed, a.extra_local)
+            add("climatology_x", 1.0, seed, clim)
+            add("xgboost_x", 1.0, seed, xg)
     (OUTS / "baselines.json").write_text(json.dumps(rows, indent=1))
 
 

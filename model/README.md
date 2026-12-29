@@ -177,6 +177,54 @@ SJCET test period 2015–2016, all training months, RMSE, mean over three seeds 
 
 The archived next-day (H = 1) results are in `outputs_h1/`.
 
+## Improvement experiments (register v2)
+
+`improve.sh` tests four ways to improve the 1→3 model, on register v2 (`processed_v2/` → `outputs_v2/`; the
+published `processed/` and `outputs/` are not touched):
+
+| Arm | `train.py` option | Idea |
+|---|---|---|
+| `base_` | none | The published setup, retrained on register v2 |
+| `gate_` | `--gate` | Persistence gate: the output is blended towards SJCET's latest reading, with a learned weight |
+| `frz_` | `--freeze 4` | Fine-tune only the feed-forward layers, norms and decoder |
+| `ext_` | `--extra-local 2017-01-01:2020-12-31` | Also fine-tune on the 2017–2020 register |
+| combinations | | `gate_frz_`, `gate_ext_`, `frz_ext_`, `gate_frz_ext_` |
+
+Each arm gets its epoch count from `cv.py` (folds 2011–2014), then 3 seeds. `stack.py` then combines each arm with
+XGBoost and persistence, using weights fitted on 2014 only. `improve_report.py` writes `outputs_v2/improve.json`.
+It recommends the arm with the lowest CV loss, never the best test score. Test periods: 2015–2016 (as published)
+and `test2`, January 2021 – June 2022, which no arm trains on.
+
+```bash
+./improve.sh >> outputs_v2/improve.log 2>&1    # about 2 hours; resumable
+```
+
+**Results (run 2026-12-28, `outputs_v2/improve.json`).** These are not part of `metrics.json`, the app or the
+paper. Day-1 RMSE in °C, Tmax / Tmin, mean of 3 seeds:
+
+| Forecast | Test 2015–2016 | Test2 2021–2022 |
+|---|---|---|
+| `base_` (published setup, register v2) | 1.43 / 1.10 | 1.49 / 1.09 |
+| `gate_` | 1.12 / 0.87 | 1.24 / 0.98 |
+| `frz_` | 1.45 / 1.10 | 1.43 / 1.12 |
+| `ext_` | 1.49 / 1.15 | 1.44 / 1.12 |
+| **`gate_ext_`** (lowest CV loss, so the recommended arm) | 1.16 / 0.89 | 1.21 / 1.00 |
+| Stack of `gate_ext_` + XGBoost + persistence | **1.12 / 0.87** | **1.17** / 0.97 |
+| XGBoost with the extra years (`xgboost_x`) | 1.21 / 0.98 | 1.29 / **0.83** |
+| Persistence, days with a reading today only | 1.12 / 0.90 | 1.19 / 1.01 |
+
+- **The gate is the large gain:** day-1 Tmax 1.43 → 1.16 and Tmin 1.10 → 0.89 against `base_` (significant on
+  days 1–2 of 2015–2016 and for Tmax at every lead day of test2).
+- **Extra years help XGBoost more than the GNN.** Alone they do not improve the GNN on 2015–2016.
+- **Freezing layers changes little.**
+- **The stack** puts most day-1 weight on persistence (0.7–0.8) and XGBoost. It beats persistence at every lead
+  day on both test periods, significantly, also on the days persistence covers. Its edge over XGBoost is
+  significant only on some lead days.
+
+**Stopping and resuming:** stop it at any time (kill `improve.sh` and its `train.py`). Running the same command
+again skips every finished CV fold (`outputs_v2/cv/*/log.csv`) and run (`outputs_v2/runs/*/result.json`), and redoes
+the one that was cut off. Append to the log with `>>` to keep the earlier part.
+
 ## Live forecasts
 
 `live.py` makes a forecast from the latest data:

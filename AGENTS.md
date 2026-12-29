@@ -31,7 +31,7 @@ This is research code run on one laptop, not a production service.
 `model/data/` holds **scripts**; the data itself is in `model/raw/`, `model/processed/` and the root `data/`.
 
 **Not in git** (a fresh clone lacks them): `data/`, `Dataset/`, `About/`, `model/raw/`,
-`model/processed/`, `model/outputs/`, `model/outputs_h1/`, `digitization/work/`, `digitization/eval/`,
+`model/processed/`, `model/processed_v2/`, `model/outputs/`, `model/outputs_h1/`, `model/outputs_v2/`, `digitization/work/`, `digitization/eval/`,
 and any `*.csv`, `*.npz`, `*.pt`. If something looks missing, check this list before assuming a bug.
 
 ## Data flow

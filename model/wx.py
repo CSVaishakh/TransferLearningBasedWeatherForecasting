@@ -1,5 +1,10 @@
-"""Shared pieces: data loading/normalisation, day sampling, the GNN, loss and metrics."""
+"""Shared pieces: data loading/normalisation, day sampling, the GNN, loss and metrics.
+
+WX_PROC / WX_OUTS (environment, relative to model/) switch the dataset and output folders,
+e.g. WX_PROC=processed_v2 WX_OUTS=outputs_v2 for the register-v2 experiments (improve.sh).
+"""
 import json
+import os
 import pathlib
 
 import numpy as np
@@ -11,7 +16,7 @@ from torch_geometric.nn import GATv2Conv
 
 HERE = pathlib.Path(__file__).resolve().parent
 CFG = yaml.safe_load((HERE / "config.yaml").read_text())
-PROC, OUTS = HERE / "processed", HERE / "outputs"
+PROC, OUTS = HERE / os.environ.get("WX_PROC", "processed"), HERE / os.environ.get("WX_OUTS", "outputs")
 
 K = 7                                  # input window (days)
 TARGETS = ["tmax", "tmin", "rain", "tmean", "td"]  # regression targets; + rain occurrence (>= RAIN_THR mm)
@@ -132,6 +137,24 @@ class Data:
         f = lambda a: torch.from_numpy(np.ascontiguousarray(a, dtype=np.float32))
         return f(feats), f(flat(y)), f(flat(ym))
 
+    def persist(self, ts, visible):
+        """Persistence for the gated output (WeatherGNN gate=True): each node's latest visible
+        reading of every regression target inside the input window (normalised), repeated for the
+        H lead days, and a flag where one exists. Rain gets no persistence (flag 0).
+        Returns base, has: [B, N, H * NREG] tensors."""
+        ts = np.asarray(ts)
+        B = len(ts)
+        base = np.zeros((B, self.N, NREG), np.float32)
+        has = np.zeros((B, self.N, NREG), np.float32)
+        for k in range(K - 1, -1, -1):                                    # oldest first: later days overwrite
+            t = ts - k
+            ok = self.mask[t][..., self.ti] & visible[t][..., None]       # [B, N, NREG]
+            base = np.where(ok, self.Xn[t][..., self.ti], base)
+            has = np.maximum(has, ok)
+        has[..., RAIN] = 0
+        rep = lambda a: torch.from_numpy(np.ascontiguousarray(np.tile(a, (1, 1, H)), dtype=np.float32))
+        return rep(base), rep(has)
+
     def denorm(self, y):
         """[..., NREG] normalised targets -> physical units (degC, mm for rain)."""
         out = y * self.std[self.ti] + self.mean[self.ti]
@@ -140,8 +163,17 @@ class Data:
 
 
 class WeatherGNN(nn.Module):
-    def __init__(self, in_dim, edge_dim=4, hidden=128, layers=4, heads=4, dropout=0.1):
+    """gate=True adds a persistence gate: for each lead day and regression target the output is
+    blended towards the node's latest reading, pred + g * (base - pred), with g = sigmoid(Linear(h))
+    learned per node and day and forced to 0 where there is no reading (and for rain)."""
+
+    def __init__(self, in_dim, edge_dim=4, hidden=128, layers=4, heads=4, dropout=0.1, gate=False):
         super().__init__()
+        self.use_gate = gate
+        if gate:
+            self.gate = nn.Linear(hidden, H * NREG)
+            nn.init.zeros_(self.gate.weight)
+            nn.init.zeros_(self.gate.bias)   # g = 0.5 at the start: halfway between model and persistence
         self.enc = nn.Sequential(nn.Linear(in_dim, hidden), nn.GELU(), nn.Linear(hidden, hidden))
         self.convs = nn.ModuleList(
             GATv2Conv(hidden, hidden // heads, heads=heads, edge_dim=edge_dim) for _ in range(layers))
@@ -152,12 +184,19 @@ class WeatherGNN(nn.Module):
         self.drop = nn.Dropout(dropout)
         self.dec = nn.Sequential(nn.Linear(hidden, hidden), nn.GELU(), nn.Linear(hidden, H * NOUT))
 
-    def forward(self, x, edge_index, edge_attr):
+    def forward(self, x, edge_index, edge_attr, base=None, has=None):
         h = self.enc(x)
         for conv, norm, ff in zip(self.convs, self.norms, self.ffs):
             h = h + self.drop(conv(norm(h), edge_index, edge_attr))
             h = h + self.drop(ff(h))
-        return self.dec(h)  # [:, H * NOUT]; block d = lead day d+1: [:NREG] regression (normalised), [NREG] rain logit
+        out = self.dec(h)  # [:, H * NOUT]; block d = lead day d+1: [:NREG] regression (normalised), [NREG] rain logit
+        if self.use_gate and base is not None:
+            out = out.view(-1, H, NOUT)
+            reg = out[..., :NREG]
+            g = torch.sigmoid(self.gate(h)).view(-1, H, NREG) * has.view(-1, H, NREG)
+            reg = reg + g * (base.view(-1, H, NREG) - reg)
+            out = torch.cat([reg, out[..., NREG:]], -1).view(-1, H * NOUT)
+        return out
 
 
 def load_weights(model, state):
@@ -177,7 +216,9 @@ def load_weights(model, state):
             new[o:o + n_old] = old[:n_old]
             new[o + NREG] = old[n_old]                                   # rain logit
         state = {**state, k: new}
-    model.load_state_dict(state)
+    missing, unexpected = model.load_state_dict(state, strict=False)
+    if unexpected or any(not k.startswith("gate.") for k in missing):  # only a new gate may be absent
+        raise RuntimeError(f"checkpoint mismatch: missing {missing}, unexpected {unexpected}")
 
 
 def batch_graph(edge_index, edge_attr, B, N):

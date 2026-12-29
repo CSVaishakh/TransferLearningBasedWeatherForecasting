@@ -6,6 +6,7 @@ Writes processed/dataset.npz (X [T, N, V] float32 with NaN = missing, dates),
 processed/nodes.csv, processed/graph.pt and outputs/graph.json.
 """
 import json
+import os
 import pathlib
 
 import numpy as np
@@ -15,7 +16,9 @@ import yaml
 
 HERE = pathlib.Path(__file__).resolve().parent.parent
 CFG = yaml.safe_load((HERE / "config.yaml").read_text())
-RAW, PROC, OUTS = HERE / "raw", HERE / "processed", HERE / "outputs"
+RAW = HERE / "raw"
+# WX_PROC / WX_OUTS as in wx.py, e.g. WX_PROC=processed_v2 WX_OUTS=outputs_v2
+PROC, OUTS = HERE / os.environ.get("WX_PROC", "processed"), HERE / os.environ.get("WX_OUTS", "outputs")
 VARS = [name for _, name in CFG["power"]["variables"]]  # tmax tmin tmean td rain ps u10 v10 tcc
 
 

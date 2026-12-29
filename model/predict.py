@@ -25,7 +25,7 @@ def _load(run):
         ck = torch.load(OUTS / "runs" / run / "best.pt")
         a = ck["args"]
         D = Data()
-        model = WeatherGNN(ck["in_dim"], hidden=a["hidden"], layers=a["layers"])
+        model = WeatherGNN(ck["in_dim"], hidden=a["hidden"], layers=a["layers"], gate=a.get("gate", False))
         load_weights(model, ck["model"])
         vis, _, _, _ = stage_setup(D, 3, 1.0, 0)  # every observation up to the issue date is usable
         if a.get("clim_fill"):

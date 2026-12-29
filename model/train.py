@@ -18,6 +18,12 @@ before the pretrained model's Tmin warm bias is gone, and the chosen checkpoint 
 by seed. Instead the epoch count is chosen by
 leave-one-year-out cross-validation over 2011-2014 (cv.py, `--cv-year`), and the
 final model trains for exactly that many epochs (`--stop-at`), with no early stopping.
+
+Options added for the improvement experiments (improve.sh, outputs_v2):
+  --gate         persistence gate on the output (wx.WeatherGNN), its new weights at --gate-lr-mult x lr
+  --extra-local  A:B  also fine-tune on the local node's months in A..B (e.g. 2017-01-01:2020-12-31)
+  --freeze 4     fine-tune only the feed-forward layers, norms and decoder
+Stage 3 also saves local_val_pred.npz (2014) and, if config splits has `test2`, local_test2_pred.npz.
 """
 import argparse
 import json
@@ -33,9 +39,10 @@ from torch_geometric.utils import k_hop_subgraph
 from wx import CFG, H, K, NOUT, NREG, OUTS, RAIN, Data, WeatherGNN, batch_graph, load_weights, loss_fn, metrics
 
 
-def stage_setup(D, stage, fraction, seed, cv_year=None):
+def stage_setup(D, stage, fraction, seed, cv_year=None, extra=None):
     """visible [T, N]: which observations the model may see; w [N]: loss weight per node.
-    cv_year (stage 3): that year's local observations are held out of training."""
+    cv_year (stage 3): that year's local observations are held out of training.
+    extra (stage 3): "A:B", local training months beyond the train split (later years)."""
     vis = np.ones((D.T, D.N), bool)
     w = np.zeros(D.N, np.float32)
     if stage == 1:
@@ -50,6 +57,9 @@ def stage_setup(D, stage, fraction, seed, cv_year=None):
     else:
         a, b = (pd.Timestamp(s) for s in CFG["splits"]["train"])
         in_train = (D.dates >= a) & (D.dates <= b)
+        if extra:
+            ea, eb = (pd.Timestamp(s) for s in extra.split(":"))
+            in_train |= (D.dates >= ea) & (D.dates <= eb)
         if cv_year is not None:
             in_train &= D.dates.year != cv_year
             vis[np.asarray(D.dates.year == cv_year), D.local] = False
@@ -65,10 +75,15 @@ def stage_setup(D, stage, fraction, seed, cv_year=None):
     return vis, w, None, None
 
 
-def days_for(D, split, vis, w, year=None):
+def days_for(D, split, vis, w, year=None, period=None):
     """Days with at least one weighted, visible target on any of the H lead days.
-    year: instead of a config split, the days whose H lead days all lie in that year."""
-    if year is None:
+    year: instead of a config split, the days whose H lead days all lie in that year.
+    period: "A:B" instead of a config split, days whose window and lead days lie in A..B."""
+    if period:
+        pa, pb = (pd.Timestamp(s) for s in period.split(":"))
+        t = np.arange(K - 1, D.T - H)
+        ts = t[np.asarray((D.dates[t - K + 1] >= pa) & (D.dates[t + H] <= pb))]
+    elif year is None:
         ts = D.split_days(split)
     else:
         t = np.arange(K - 1, D.T - H)
@@ -86,7 +101,8 @@ def predict(model, D, ts, vis, ei, ea, bs=32):
         x, _, _ = D.batch(ts[i:i + bs], vis)
         B = x.shape[0]
         e, a = batch_graph(ei, ea, B, D.N)
-        preds.append(model(x.view(B * D.N, -1), e, a).view(B, D.N, H, NOUT).numpy())
+        g = [t.view(B * D.N, -1) for t in D.persist(ts[i:i + bs], vis)] if model.use_gate else []
+        preds.append(model(x.view(B * D.N, -1), e, a, *g).view(B, D.N, H, NOUT).numpy())
     return np.concatenate(preds)  # [B, N, H, NOUT]
 
 
@@ -123,6 +139,9 @@ def main():
     ap.add_argument("--cv-year", type=int, default=None,
                     help="stage 3 cross-validation: hold out this year's local data, log its loss per epoch, no test eval")
     ap.add_argument("--freeze", type=int, default=0, help="freeze encoder + first N conv layers")
+    ap.add_argument("--gate", action="store_true", help="persistence-gated output (see wx.WeatherGNN)")
+    ap.add_argument("--gate-lr-mult", type=float, default=30.0, help="learning-rate multiple for the new gate weights")
+    ap.add_argument("--extra-local", default=None, help="stage 3: extra local training period A:B, e.g. 2017-01-01:2020-12-31")
     ap.add_argument("--hidden", type=int, default=128)
     ap.add_argument("--layers", type=int, default=4)
     ap.add_argument("--eval-only", action="store_true", help="no training: evaluate --init at the current local node")
@@ -139,7 +158,7 @@ def main():
     out = OUTS / ("cv" if a.cv_year else "runs") / a.run_id
     out.mkdir(parents=True, exist_ok=True)
     D = Data()
-    vis, w, n_months, n_avail = stage_setup(D, a.stage, a.fraction, a.seed, a.cv_year)
+    vis, w, n_months, n_avail = stage_setup(D, a.stage, a.fraction, a.seed, a.cv_year, a.extra_local)
     if a.stage == 3:  # only the local node is scored: its `layers`-hop neighbourhood gives identical outputs
         sub, ei_s, _, emask = k_hop_subgraph(D.local, a.layers, D.edge_index, relabel_nodes=True, num_nodes=D.N)
         sub = sub.numpy()
@@ -149,6 +168,11 @@ def main():
         if a.clim_fill:
             print(f"climatology fill from {D.set_local_clim(vis)} visible training days", flush=True)
     tr, va, te = (days_for(D, s, vis, w) for s in ("train", "val", "test"))
+    if a.extra_local and a.stage == 3:
+        ex = days_for(D, None, vis, w, period=a.extra_local)
+        if a.cv_year:
+            ex = ex[np.asarray(D.dates[ex].year != a.cv_year)]
+        tr = np.union1d(tr, ex)
     vis_va = vis
     if a.cv_year:  # validate on the held-out year, its local inputs visible
         vis_va = vis.copy()
@@ -158,16 +182,21 @@ def main():
     print(f"stage {a.stage} | train {len(tr)} val {len(va)} test {len(te)} days"
           + (f" | local months {n_months}/{n_avail}" if n_months else ""), flush=True)
 
-    model = WeatherGNN(D.in_dim, hidden=a.hidden, layers=a.layers)
+    model = WeatherGNN(D.in_dim, hidden=a.hidden, layers=a.layers, gate=a.gate)
     if a.init:
         load_weights(model, torch.load(a.init)["model"])
     if a.freeze:
         for p in list(model.enc.parameters()) + [p for c in model.convs[: a.freeze] for p in c.parameters()]:
             p.requires_grad = False
     params = [p for p in model.parameters() if p.requires_grad]
-    opt = torch.optim.AdamW(params, lr=lr, weight_decay=1e-4)
+    gate_p = list(model.gate.parameters()) if a.gate else []
+    groups = [{"params": [p for p in params if all(p is not q for q in gate_p)], "lr": lr}]
+    if gate_p:
+        groups.append({"params": gate_p, "lr": lr * a.gate_lr_mult})
+    opt = torch.optim.AdamW(groups, weight_decay=1e-4)
     steps_per_epoch = min(a.steps, math.ceil(len(tr) / a.batch))
-    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=lr, total_steps=epochs * steps_per_epoch, pct_start=0.1)
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=[g["lr"] for g in groups],
+                                                total_steps=max(1, epochs * steps_per_epoch), pct_start=0.1)
     ei, ea = D.edge_index, D.edge_attr
     wt = torch.from_numpy(w)
 
@@ -175,7 +204,8 @@ def main():
         x, y, m = D.batch(ts, vis if train else vis_va)
         B = x.shape[0]
         e, at = batch_graph(ei, ea, B, D.N)
-        pred = model(x.view(B * D.N, -1), e, at)
+        g = [t.view(B * D.N, -1) for t in D.persist(ts, vis if train else vis_va)] if a.gate else []
+        pred = model(x.view(B * D.N, -1), e, at, *g)
         return loss_fn(pred, y.view(B * D.N, H * NOUT), m.view(B * D.N, H * NOUT), wt.repeat(B))
 
     log, best, bad = [], float("inf"), 0
@@ -234,7 +264,15 @@ def main():
            "local_months": n_months, "local_months_available": n_avail}
     # local_val / local_test = lead day 1 (comparable with 1-day runs); *_by_lead = every lead day
     res["horizon"] = H
-    res["local_val_by_lead"], *_ = evaluate(model, D, va_local, vis_eval, ei, ea, [D.local])
+    res["local_val_by_lead"], vphys, vprob, vobs = evaluate(model, D, va_local, vis_eval, ei, ea, [D.local])
+    np.savez_compressed(out / "local_val_pred.npz", issued=D.dates[va_local].strftime("%Y-%m-%d").to_numpy(),
+                        pred=vphys[:, D.local], rain_prob=vprob[:, D.local], obs=vobs[:, D.local])
+    if "test2" in CFG["splits"]:  # a later test period (register v2), never trained on
+        te2 = days_for(D, "test2", vis3, w3)
+        if len(te2):
+            res["local_test2_by_lead"], p2, pr2, o2 = evaluate(model, D, te2, vis_eval, ei, ea, [D.local])
+            np.savez_compressed(out / "local_test2_pred.npz", issued=D.dates[te2].strftime("%Y-%m-%d").to_numpy(),
+                                pred=p2[:, D.local], rain_prob=pr2[:, D.local], obs=o2[:, D.local])
     res["local_test_by_lead"], phys, prob, obs = evaluate(model, D, te_local, vis_eval, ei, ea, [D.local])
     res["local_val"], res["local_test"] = res["local_val_by_lead"][0], res["local_test_by_lead"][0]
     # pred/obs [n, H, NREG], rain_prob [n, H]; dates = lead-1 target day, issued = forecast day
