@@ -326,7 +326,7 @@ temperature sensors, days since cleaning and calibration, and the maintenance lo
 
 | Component | Status | Purpose |
 |---|---|---|
-| `DayCard`, `ForecastChart`, `States` | Exist | Reuse |
+| `DayColumn`, `ForecastChart`, `States` | Exist | Reuse |
 | `StatusBadge` | New | Live, delayed (over 15 min), offline (over 1 h) |
 | `CurrentTile` | New | One value, unit, trend, time |
 | `SoFarVsForecast` | New | Today's partial values beside the forecast |

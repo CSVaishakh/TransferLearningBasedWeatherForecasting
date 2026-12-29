@@ -1,6 +1,7 @@
 import { NavLink, Navigate, Route, Routes } from 'react-router-dom'
 import { BarChart3, ClipboardCheck, Cloud, Info, LineChart } from 'lucide-react'
 import { fmtDate, todayIST } from './api'
+import { cx, handRound, wrap } from './components/classes'
 import Forecast from './pages/Forecast'
 import History from './pages/History'
 import Results from './pages/Results'
@@ -14,85 +15,53 @@ const NAV = [
   { to: '/about', label: 'About', icon: Info },
 ]
 
-const wrap = 'mx-auto w-full min-w-0 max-w-[1440px] px-[18px] md:px-10'
 const navClass = ({ isActive }: { isActive: boolean }) =>
-  'relative inline-flex items-center gap-2 whitespace-nowrap px-3 py-1 font-hand text-lg leading-tight no-underline md:px-3.5 md:text-xl [&_svg]:opacity-80 ' +
-  (isActive ? 'text-chalk chalk-ring' : 'text-chalk-2 hover:text-chalk')
-
-const HATCHES = ['rain', 'm-123', 'm-13', 'm-scratch', 'm-123c', 'm-scratchc', 'm-clim', 'm-xgb', 'm-persist']
-
-/** Shared SVG definitions: chalk-hatched bar fills (fill="url(#hatch-rain)" etc.). */
-function ChalkDefs() {
-  return (
-    <svg className="absolute size-0 overflow-hidden" aria-hidden focusable="false">
-      {/* chalk hatching for bar fills: fill="url(#hatch-rain)" etc. */}
-      {HATCHES.map((h) => (
-        <pattern key={h} id={`hatch-${h}`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-55)">
-          <rect width="6" height="6" fill={`var(--color-${h})`} fillOpacity="0.16" />
-          <line x1="1" y1="0" x2="1" y2="6" stroke={`var(--color-${h})`} strokeWidth="2.2" strokeOpacity="0.9" />
-        </pattern>
-      ))}
-    </svg>
+  cx(
+    'inline-flex items-center gap-2 whitespace-nowrap px-3 py-1 font-hand text-lg leading-tight no-underline md:px-3.5 md:text-xl',
+    handRound,
+    isActive ? 'text-chalk ring-2 ring-yellow' : 'text-chalk-2 hover:text-chalk',
   )
-}
 
-/** The wooden chalk tray along the foot of the board: grained wood, a front lip, chalk dust on the ledge.
- *  Drawn as a background image (in styles.css, .tray) so the browser renders it once and caches it. */
-function Tray() {
-  return <div className="tray absolute inset-0" aria-hidden />
-}
+/** The faint 40 px ruled grid of the board. */
+const boardGrid =
+  'bg-board bg-[linear-gradient(rgb(236_235_227/0.06)_1px,transparent_1px),linear-gradient(90deg,rgb(236_235_227/0.06)_1px,transparent_1px)] bg-size-[40px_40px]'
 
-/** Four sticks of chalk lying in the tray, worn at one end. */
-function Sticks() {
-  const sticks = [
-    { x: 0, w: 56, c: 'var(--color-chalk)' },
-    { x: 66, w: 38, c: 'var(--color-yellow)' },
-    { x: 114, w: 48, c: 'var(--color-pink)' },
-    { x: 172, w: 30, c: 'var(--color-blue)' },
-  ]
-  return (
-    <svg className="ml-auto hidden h-[14px] w-[206px] md:block" viewBox="0 0 206 14" aria-hidden focusable="false">
-      {sticks.map((k) => (
-        <g key={k.x} transform={`translate(${k.x} 3)`}>
-          <rect width={k.w} height="9" rx="3.5" fill={k.c} />
-          <rect y="6" width={k.w} height="3" rx="1.5" fill="#000" opacity="0.2" />
-          <ellipse cx={k.w - 2.5} cy="4.5" rx="2.6" ry="4" fill="#fff" opacity="0.35" />
-          <rect x="2" y="1.5" width={k.w - 8} height="1.4" rx="0.7" fill="#fff" opacity="0.25" />
-        </g>
-      ))}
-    </svg>
-  )
-}
+const STICKS = [
+  { w: 'w-14', c: 'bg-chalk' },
+  { w: 'w-10', c: 'bg-yellow' },
+  { w: 'w-12', c: 'bg-pink' },
+  { w: 'w-8', c: 'bg-blue' },
+]
 
 export default function App() {
   const today = todayIST()
   return (
-    <div className="board grid min-h-screen grid-rows-[auto_1fr_auto]">
-      <ChalkDefs />
-      <header className={wrap + ' pt-4 md:pt-[22px]'}>
-        <div className="chalk-base flex flex-wrap items-end gap-x-9 gap-y-2.5 pb-3.5 lg:flex-nowrap">
+    <div className={cx('grid min-h-screen grid-rows-[auto_1fr_auto] font-sans text-base leading-normal text-chalk antialiased selection:bg-yellow selection:text-board [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-3 [&_:focus-visible]:outline-yellow', boardGrid)}>
+      <header className={cx(wrap, 'pt-4 md:pt-6')}>
+        <div className="flex flex-wrap items-end gap-x-9 gap-y-3 border-b-2 border-chalk/40 pb-3.5 lg:flex-nowrap">
           <NavLink to="/forecast" className="grid flex-none leading-none text-chalk no-underline" aria-label="SJCET Weather Forecasting, home">
             <span className="font-hand text-[26px] font-bold md:text-[30px]">SJCET</span>
             <span className="mt-1 font-hand text-[17px] text-chalk-2">Weather Forecasting</span>
           </NavLink>
-          <nav className="order-3 -mx-1 flex min-w-0 flex-[1_0_100%] flex-wrap items-center gap-x-1 gap-y-2 px-1 pt-1.5 pb-0.5 lg:order-none lg:flex-1 lg:flex-nowrap lg:p-0" aria-label="Main">
+          <nav className="order-3 flex min-w-0 flex-[1_0_100%] flex-wrap items-center gap-x-1.5 gap-y-2 lg:order-none lg:flex-1 lg:flex-nowrap" aria-label="Main">
             {NAV.map(({ to, label, icon: Icon }) => (
               <NavLink key={to} to={to} className={navClass}>
-                <Icon size={17} strokeWidth={1.8} aria-hidden /> {label}
+                <Icon size={17} strokeWidth={1.8} className="opacity-80" aria-hidden /> {label}
               </NavLink>
             ))}
-            <span className="chalk-tick mr-2.5 ml-2 whitespace-nowrap pl-3.5 text-sm text-chalk-3 md:ml-[18px] md:pl-5">Team tools</span>
+            <span className="mx-2 border-l-2 border-chalk/20 pl-4 text-sm whitespace-nowrap text-chalk-3 md:ml-4">Team tools</span>
             <NavLink to="/review" className={navClass}>
-              <ClipboardCheck size={17} strokeWidth={1.8} aria-hidden /> Review Tool
+              <ClipboardCheck size={17} strokeWidth={1.8} className="opacity-80" aria-hidden /> Review Tool
             </NavLink>
           </nav>
-          <time className="ml-auto flex-none whitespace-nowrap font-hand text-lg text-chalk-2" dateTime={today}>
+          <time className="ml-auto flex-none font-hand text-lg whitespace-nowrap text-chalk-2" dateTime={today}>
             <span className="mr-1.5 hidden text-chalk-3 xl:inline">Today</span>
             {fmtDate(today, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
           </time>
         </div>
       </header>
-      <main className={wrap + ' pt-[26px] pb-11 md:pt-[34px] md:pb-16'}>
+
+      <main className={cx(wrap, 'pt-7 pb-12 md:pt-9 md:pb-16')}>
         <Routes>
           <Route path="/" element={<Navigate to="/forecast" replace />} />
           <Route path="/forecast" element={<Forecast />} />
@@ -103,12 +72,17 @@ export default function App() {
           <Route path="*" element={<Navigate to="/forecast" replace />} />
         </Routes>
       </main>
-      <footer className="relative mt-6 overflow-hidden pt-[18px] pb-3.5 text-sm text-wood-text">
-        <Tray />
-        <div className={wrap + ' relative flex flex-wrap items-center gap-x-6 gap-y-2'}>
+
+      {/* the wooden chalk tray along the foot of the board */}
+      <footer className="mt-6 border-t-2 border-[#7a5a40] bg-linear-to-b from-wood to-wood-2 pt-4 pb-3.5 text-sm text-wood-text shadow-[0_-6px_14px_rgb(0_0_0/0.35)]">
+        <div className={cx(wrap, 'flex flex-wrap items-center gap-x-6 gap-y-2')}>
           <span><strong>St. Joseph's College of Engineering and Technology</strong>, Palai, Kerala</span>
           <span>Department of Artificial Intelligence and Data Science</span>
-          <Sticks />
+          <span className="ml-auto hidden items-end gap-2.5 md:flex" aria-hidden>
+            {STICKS.map((s) => (
+              <i key={s.w} className={cx(s.c, s.w, 'block h-[9px] rounded-[4px_3px_3px_4px] shadow-[inset_0_-2px_0_rgb(0_0_0/0.2)]')} />
+            ))}
+          </span>
         </div>
       </footer>
     </div>

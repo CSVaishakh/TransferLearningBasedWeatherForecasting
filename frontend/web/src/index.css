@@ -1,0 +1,26 @@
+/* Tailwind entry: the import and the theme, nothing else. All styling is utility classes in components. */
+@import 'tailwindcss';
+
+@theme {
+  --color-*: initial;
+  --color-board: #1b2420;
+  --color-board-2: #26322c;
+  --color-board-3: #314038;
+  --color-chalk: #ecebe3;
+  --color-chalk-2: #c3c6ba;
+  --color-chalk-3: #979e93;
+  --color-yellow: #f2d46b;
+  --color-pink: #f59bb0;
+  --color-blue: #8fc7f0;
+  --color-teal: #7fd3c0;
+  --color-green: #a8dc8e;
+  --color-orange: #f3a65a;
+  --color-violet: #c7b3f2;
+  --color-salmon: #ff9a85;
+  --color-wood: #5a3f2c;
+  --color-wood-2: #2f2118;
+  --color-wood-text: #eee3d1;
+
+  --font-hand: 'Kalam', 'Segoe Print', cursive;
+  --font-sans: 'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}

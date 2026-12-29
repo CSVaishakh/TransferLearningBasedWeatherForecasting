@@ -14,6 +14,7 @@ The easiest way is the script in the repository root, which starts both servers 
 ```bash
 ./start.sh            # from the repo root
 ./start.sh --refresh  # also remake today's live forecast first (~1 min, needs internet)
+./start.sh --dev      # dev server with hot reload, for editing the UI (development React is much slower on History)
 ```
 
 To run the two servers yourself, use two terminals:
@@ -99,11 +100,13 @@ Step-by-step instructions for using each page are in the [root README](../README
 
 ```
 web/src/
-├── App.tsx            # board header (nav, date), routes, chalk tray footer, the #chalk SVG filter
+├── App.tsx            # board header (nav, date), routes, wooden chalk-tray footer
 ├── api.ts             # typed fetch helpers for every endpoint
-├── components/        # DayCard, ForecastChart, NodeMap (Leaflet), states; ui.tsx + classes.ts: shared Tailwind pieces
-├── pages/             # one file per page
-└── styles.css         # Tailwind v4 entry: @theme tokens (blackboard palette), chalk @utility rules, Recharts/Leaflet overrides
+├── theme.ts           # palette as hex constants, for Recharts and Leaflet props
+├── index.css          # only `@import 'tailwindcss'` and the @theme tokens (blackboard palette, fonts)
+├── components/        # DayColumn, ForecastChart, NodeMap (Leaflet), States; chart.tsx: shared Recharts props;
+│                      # ui.tsx + classes.ts: shared Tailwind pieces
+└── pages/             # one file per page
 ```
 
-Styling is Tailwind CSS v4 (via `@tailwindcss/vite`) in a single dark "blackboard" theme. Charts use Recharts, the map uses Leaflet via react-leaflet, and the icons are from lucide-react.
+Styling is Tailwind CSS v4 (via `@tailwindcss/vite`) with utility classes only, in a single dark "blackboard" theme; there is no hand-written CSS beyond the theme tokens. Recharts is styled through props, and Leaflet's own elements through Tailwind arbitrary variants on the map container. The map uses react-leaflet, and the icons come from lucide-react. Requirements for the UI: [docs/ui-requirements.md](../docs/ui-requirements.md).

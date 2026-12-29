@@ -173,5 +173,11 @@ export const addDays = (iso: string, n: number) => {
 /** Today's date in India (the station's time zone), as YYYY-MM-DD. */
 export const todayIST = () => new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10)
 
-export const fmtDate = (iso: string, opts: Intl.DateTimeFormatOptions) =>
-  new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { timeZone: 'UTC', ...opts })
+// Building an Intl formatter is slow (charts format thousands of dates), so keep one per set of options.
+const formatters = new Map<string, Intl.DateTimeFormat>()
+export const fmtDate = (iso: string, opts: Intl.DateTimeFormatOptions) => {
+  const key = JSON.stringify(opts)
+  let f = formatters.get(key)
+  if (!f) formatters.set(key, (f = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', ...opts })))
+  return f.format(new Date(iso + 'T00:00:00Z'))
+}

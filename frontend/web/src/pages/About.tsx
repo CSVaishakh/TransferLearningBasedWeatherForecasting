@@ -1,8 +1,6 @@
 import { ArrowRight } from 'lucide-react'
-import { cx, grid } from '../components/classes'
+import { cx, grid, handBox } from '../components/classes'
 import { PageHead, Region, RegionHead } from '../components/ui'
-
-const list = 'grid list-disc gap-2 pl-5 text-chalk-2 marker:text-yellow [&_strong]:text-chalk'
 
 const STEPS = [
   { t: 'Register', d: 'Handwritten daily readings at SJCET (rain, dry/wet bulb, min/max), July 2010 – June 2022' },
@@ -14,6 +12,8 @@ const STEPS = [
 
 const TEAM = ['C S Vaishakh (SJC23AD025)', 'Elisha Anto (SJC23AD032)', 'Jeffin James Mathew (SJC23AD037)', 'Rahul Sarang (SJC23AD061)']
 
+const list = 'grid list-disc gap-2 pl-5 text-chalk-2 marker:text-yellow'
+
 export default function About() {
   return (
     <>
@@ -22,16 +22,15 @@ export default function About() {
       <Region>
         <RegionHead title="The idea" />
         <p className="max-w-[78ch] text-chalk-2">
-          SJCET has kept a paper weather register for years, but a few years of one station is far too little data to train a
-          forecasting model on its own. This project digitizes the register, pretrains a graph neural network on plentiful
-          regional data, and then fine-tunes it on the college's own readings. The Results page measures how much that
-          pretraining helps.
+          SJCET has kept a paper weather register for years, but a few years of one station is far too little data to train a forecasting model on its
+          own. This project digitizes the register, pretrains a graph neural network on plentiful regional data, and then fine-tunes it on the college's
+          own readings. The Results page measures how much that pretraining helps.
         </p>
         <ol className="mt-6 flex flex-wrap items-stretch gap-3" aria-label="Pipeline">
           {STEPS.map((s, i) => (
             <li key={s.t} className="contents">
               {i > 0 && <ArrowRight className="flex-none self-center text-chalk-2" size={20} aria-hidden />}
-              <div className="chalk-outline flex-[1_1_160px] px-4 pt-4 pb-[18px]">
+              <div className={cx('flex-[1_1_160px] border-[1.5px] border-chalk/45 px-4 pt-4 pb-[18px]', handBox)}>
                 <strong className="mb-1.5 block font-hand text-[21px] text-yellow">{s.t}</strong>
                 <span className="text-[15px] text-chalk-2">{s.d}</span>
               </div>
@@ -53,9 +52,9 @@ export default function About() {
         <Region>
           <RegionHead title="Data sources" />
           <ul className={list}>
-            <li><strong>SJCET weather register</strong>, St. Joseph's College of Engineering and Technology, Palai</li>
-            <li><strong>NASA POWER</strong> daily reanalysis (MERRA-2 based), NASA Langley Research Center</li>
-            <li><strong>NOAA GSOD</strong> Global Surface Summary of the Day, NOAA National Centers for Environmental Information</li>
+            <li><strong className="text-chalk">SJCET weather register</strong>, St. Joseph's College of Engineering and Technology, Palai</li>
+            <li><strong className="text-chalk">NASA POWER</strong> daily reanalysis (MERRA-2 based), NASA Langley Research Center</li>
+            <li><strong className="text-chalk">NOAA GSOD</strong> Global Surface Summary of the Day, NOAA National Centers for Environmental Information</li>
             <li>Map tiles © OpenStreetMap contributors</li>
           </ul>
         </Region>
@@ -67,8 +66,8 @@ export default function About() {
           {TEAM.map((m) => <li key={m}>{m}</li>)}
         </ul>
         <p className="mt-4 text-chalk-2">
-          Guided by <strong className="text-chalk">Ms. Neethu Tom</strong>, Assistant Professor, Department of Artificial Intelligence and Data
-          Science, St. Joseph's College of Engineering and Technology, Palai.
+          Guided by <strong className="text-chalk">Ms. Neethu Tom</strong>, Assistant Professor, Department of Artificial Intelligence and Data Science,
+          St. Joseph's College of Engineering and Technology, Palai.
         </p>
       </Region>
     </>

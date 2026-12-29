@@ -122,6 +122,7 @@ From the repository root:
 ```bash
 ./start.sh            # start the API (port 8000) and the web app (port 5173)
 ./start.sh --refresh  # also fetch the latest data and remake today's live forecast first (~1 min)
+./start.sh --dev      # serve the web app with the dev server (hot reload) while editing it; slower pages
 ```
 
 The script installs whatever is missing, starts both servers, waits for them to respond and

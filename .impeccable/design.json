@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-28T18:22:51.726208+00:00",
+  "generatedAt": "2026-12-29T04:31:56.238350+00:00",
   "title": "Design System: SJCET Weather Forecasting",
   "extensions": {
     "colorMeta": {
@@ -217,16 +217,16 @@
       "wood": {
         "role": "neutral",
         "displayName": "Tray Wood",
-        "canonical": "#4a3426",
+        "canonical": "#5a3f2c",
         "tonalRamp": [
-          "oklch(15% 0.039 53.5)",
-          "oklch(25% 0.039 53.5)",
-          "oklch(36% 0.039 53.5)",
-          "oklch(48% 0.039 53.5)",
-          "oklch(60% 0.039 53.5)",
-          "oklch(72% 0.039 53.5)",
-          "oklch(84% 0.039 53.5)",
-          "oklch(95% 0.039 53.5)"
+          "oklch(15% 0.048 55.9)",
+          "oklch(25% 0.048 55.9)",
+          "oklch(36% 0.048 55.9)",
+          "oklch(48% 0.048 55.9)",
+          "oklch(60% 0.048 55.9)",
+          "oklch(72% 0.048 55.9)",
+          "oklch(84% 0.048 55.9)",
+          "oklch(95% 0.048 55.9)"
         ]
       },
       "wood-2": {
@@ -262,7 +262,7 @@
       "rule": {
         "role": "neutral",
         "displayName": "Chalk Rule",
-        "canonical": "rgb(236 235 227 / 0.5)"
+        "canonical": "rgb(236 235 227 / 0.35)"
       },
       "rule-faint": {
         "role": "neutral",
@@ -272,17 +272,17 @@
       "line": {
         "role": "neutral",
         "displayName": "Grid Line",
-        "canonical": "rgb(236 235 227 / 0.11)"
+        "canonical": "rgb(236 235 227 / 0.12)"
       }
     },
     "typographyMeta": {
       "display": {
         "displayName": "Board Title",
-        "purpose": "Page title, once per page; 34px mobile, 44px md+; yellow chalk underline draws in."
+        "purpose": "Page title, once per page; 34px mobile, 44px md+; a static yellow ChalkStroke (inline SVG) beneath."
       },
       "headline": {
         "displayName": "Region Heading",
-        "purpose": "Region headings with a static chalk mark."
+        "purpose": "Region headings, underlined with a 2px chalk border (border-chalk/40)."
       },
       "title": {
         "displayName": "Hand Label",
@@ -309,29 +309,29 @@
       {
         "name": "floating-note",
         "value": "0 8px 24px rgb(0 0 0 / 0.45)",
-        "purpose": "Chart tooltips only."
+        "purpose": "Recharts tooltips only (contentStyle)."
       },
       {
-        "name": "map-popup",
-        "value": "0 6px 20px rgb(0 0 0 / 0.45)",
-        "purpose": "Leaflet popups only."
+        "name": "tray-lip",
+        "value": "0 -6px 14px rgb(0 0 0 / 0.35)",
+        "purpose": "Top edge of the wooden footer tray."
       }
     ],
     "motion": [
       {
-        "name": "ease-chalk",
-        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
-        "purpose": "Hover colour shifts (150-160ms) and the title underline."
+        "name": "hover-colour",
+        "value": "Tailwind transition-colors (150ms)",
+        "purpose": "Button hover only."
       },
       {
-        "name": "chalk-draw",
-        "value": "900ms ease-chalk 150ms, clip-path inset(0 100% 0 0) to inset(0)",
-        "purpose": "The page title's yellow underline writes itself in; the one authored motion; off under prefers-reduced-motion."
+        "name": "skeleton-pulse",
+        "value": "animate-pulse",
+        "purpose": "Loading skeleton; motion-reduce:animate-none."
       },
       {
-        "name": "shimmer",
-        "value": "1.4s infinite",
-        "purpose": "Loading skeleton; off under prefers-reduced-motion."
+        "name": "refresh-spin",
+        "value": "animate-spin",
+        "purpose": "Refresh icon while a live forecast is being made; motion-reduce:animate-none."
       }
     ],
     "breakpoints": [
@@ -352,25 +352,24 @@
         "value": "1440px"
       }
     ],
-    "chalkFilter": {
-      "id": "chalk",
-      "definedIn": "frontend/web/src/App.tsx",
-      "purpose": "SVG displacement + grain filter for structure strokes only (rules, outlines, rings, underlines); never on data."
-    },
     "hatchPatterns": {
       "ids": [
         "hatch-rain",
-        "hatch-m-123",
-        "hatch-m-13",
-        "hatch-m-scratch",
-        "hatch-m-123c",
-        "hatch-m-scratchc",
-        "hatch-m-clim",
-        "hatch-m-xgb",
-        "hatch-m-persist"
+        "hatch-<model key>"
       ],
+      "definedIn": "frontend/web/src/components/chart.tsx (hatchDefs)",
       "value": "6px tile rotated -55deg, 16% fill + 2.2px stroke at 90%",
-      "purpose": "Chalk hatching for chart bars."
+      "purpose": "Chalk hatching for chart bars; <defs> placed inside each chart."
+    },
+    "implementation": {
+      "styling": "Tailwind CSS v4 utility classes only (@tailwindcss/vite). frontend/web/src/index.css holds @import 'tailwindcss' and the @theme block (palette with --color-*: initial, font-hand, font-sans), nothing else.",
+      "sharedClasses": "frontend/web/src/components/classes.ts: cx, handRound, handBox, chip, btn, selectLine, grid, wrap.",
+      "boardBlocks": "frontend/web/src/components/ui.tsx: ChalkStroke, PageHead, Region, RegionHead, Takeaway.",
+      "charts": "Recharts styled through props (components/chart.tsx: axis, gridLines, tooltip, legend, legendText, hatchDefs); colours are hex constants in src/theme.ts (C, ROLE, MODEL_COLOURS), kept in step with @theme.",
+      "map": "Leaflet themed with Tailwind arbitrary variants on the MapContainer class; tiles dimmed with grayscale invert hue-rotate-60 sepia-40 saturate-50 brightness-75 contrast-95 on the TileLayer class.",
+      "focus": "[&_:focus-visible]:outline-2 outline-offset-3 outline-yellow on the app shell.",
+      "performance": "No SVG filters, noise textures, fixed backgrounds or large masks; merged heatmap runs; markers only on suspect points; no chart animation; explicit short date-axis ticks; cached Intl formatters; served as a production build.",
+      "spec": "docs/ui-requirements.md"
     }
   },
   "components": [
@@ -378,25 +377,25 @@
       "name": "Chalk Button",
       "kind": "button",
       "refersTo": "button-chalk",
-      "description": "The only button: a chalk-drawn box that turns yellow on hover.",
-      "html": "<svg width='0' height='0' style='position:absolute'><filter id='chalk' x='-10%' y='-60%' width='120%' height='220%'><feTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='2' seed='4' result='w'/><feDisplacementMap in='SourceGraphic' in2='w' scale='2.6' xChannelSelector='R' yChannelSelector='G' result='r'/><feTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='1' seed='11' result='g'/><feColorMatrix in='g' type='matrix' values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -2.6 0 0 0 2.05' result='m'/><feComposite in='r' in2='m' operator='in'/></filter></svg><div class='ds-board'><button class='ds-btn'><svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8'/><path d='M21 3v5h-5'/><path d='M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16'/><path d='M8 16H3v5'/></svg>Refresh with latest data</button></div>",
-      "css": ":host{--color-board:#1b2420;--color-board-2:#26322c;--color-chalk:#ecebe3;--color-chalk-2:#c3c6ba;--color-chalk-3:#979e93;--color-rule:rgb(236 235 227 / .5);--color-rule-faint:rgb(236 235 227 / .2);--color-yellow:#f2d46b;--color-pink:#f59bb0;--color-blue:#8fc7f0;--color-teal:#7fd3c0;--color-green:#a8dc8e;--color-salmon:#ff9a85;--font-hand:'Kalam','Segoe Print',cursive;--font-sans:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,sans-serif;--ease-chalk:cubic-bezier(0.22,1,0.36,1)}.ds-board{background:var(--color-board);padding:24px;font-family:var(--font-sans)}.ds-btn{--c:var(--color-rule);position:relative;display:inline-flex;align-items:center;gap:8px;padding:8px 16px;font:500 15px var(--font-sans);color:var(--color-chalk);background:transparent;border:0;cursor:pointer;transition:color 150ms var(--ease-chalk),background-color 150ms var(--ease-chalk)}.ds-btn::before{content:'';position:absolute;inset:0;pointer-events:none;border:1.6px solid var(--c);border-radius:4px 7px 5px 8px / 7px 4px 8px 5px;filter:url(#chalk);transition:border-color 160ms var(--ease-chalk)}.ds-btn:hover{--c:var(--color-yellow);color:var(--color-yellow);background:rgb(242 212 107 / .06)}.ds-btn:focus-visible{outline:2px solid var(--color-yellow);outline-offset:3px;border-radius:4px}"
+      "description": "A chalk box (btn) that turns yellow on hover.",
+      "html": "<div class='ds-board'><button class='ds-btn'><svg width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8'/><path d='M21 3v5h-5'/><path d='M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16'/><path d='M8 16H3v5'/></svg>Refresh with latest data</button></div>",
+      "css": ":host{--color-board:#1b2420;--color-board-2:#26322c;--color-chalk:#ecebe3;--color-chalk-2:#c3c6ba;--color-chalk-3:#979e93;--color-yellow:#f2d46b;--color-pink:#f59bb0;--color-blue:#8fc7f0;--color-teal:#7fd3c0;--color-green:#a8dc8e;--color-salmon:#ff9a85;--font-hand:'Kalam','Segoe Print',cursive;--font-sans:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,sans-serif}.ds-board{background:var(--color-board);padding:24px;font-family:var(--font-sans)}.ds-btn{display:inline-flex;align-items:center;gap:8px;padding:8px 16px;font:500 15px var(--font-sans);color:var(--color-chalk);background:transparent;border:1.5px solid rgb(236 235 227 / .5);border-radius:4px 8px 5px 9px / 8px 4px 9px 5px;cursor:pointer;transition:color .15s,border-color .15s,background-color .15s}.ds-btn:hover{color:var(--color-yellow);border-color:var(--color-yellow);background:rgb(242 212 107 / .05)}.ds-btn:focus-visible{outline:2px solid var(--color-yellow);outline-offset:3px}"
     },
     {
       "name": "Choice Chip",
       "kind": "chip",
       "refersTo": "chip",
-      "description": "A dashed pill when off; circled in yellow chalk when chosen.",
-      "html": "<svg width='0' height='0' style='position:absolute'><filter id='chalk' x='-10%' y='-60%' width='120%' height='220%'><feTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='2' seed='4' result='w'/><feDisplacementMap in='SourceGraphic' in2='w' scale='2.6' xChannelSelector='R' yChannelSelector='G' result='r'/><feTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='1' seed='11' result='g'/><feColorMatrix in='g' type='matrix' values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -2.6 0 0 0 2.05' result='m'/><feComposite in='r' in2='m' operator='in'/></filter></svg><div class='ds-board'><button class='ds-chip' aria-pressed='true'>Live</button> <button class='ds-chip' aria-pressed='false'>Replay (2015–2016)</button></div>",
-      "css": ":host{--color-board:#1b2420;--color-board-2:#26322c;--color-chalk:#ecebe3;--color-chalk-2:#c3c6ba;--color-chalk-3:#979e93;--color-rule:rgb(236 235 227 / .5);--color-rule-faint:rgb(236 235 227 / .2);--color-yellow:#f2d46b;--color-pink:#f59bb0;--color-blue:#8fc7f0;--color-teal:#7fd3c0;--color-green:#a8dc8e;--color-salmon:#ff9a85;--font-hand:'Kalam','Segoe Print',cursive;--font-sans:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,sans-serif;--ease-chalk:cubic-bezier(0.22,1,0.36,1)}.ds-board{background:var(--color-board);padding:24px;display:flex;gap:8px}.ds-chip{position:relative;cursor:pointer;border-radius:9999px;border:1.5px dashed var(--color-rule-faint);background:transparent;padding:6px 14px;font:500 15px/1.375 var(--font-sans);color:var(--color-chalk-2)}.ds-chip:hover{color:var(--color-chalk)}.ds-chip[aria-pressed='true']{border-color:transparent;color:var(--color-chalk)}.ds-chip[aria-pressed='true']::before{content:'';position:absolute;inset:-2px -5px;pointer-events:none;border:2px solid var(--color-yellow);border-radius:50% 46% 52% 48% / 58% 50% 54% 46%;transform:rotate(-1.4deg);filter:url(#chalk)}.ds-chip:focus-visible{outline:2px solid var(--color-yellow);outline-offset:3px}"
+      "description": "Dashed hand-rounded outline when off; circled with a yellow ring when chosen (aria-pressed).",
+      "html": "<div class='ds-board'><button class='ds-chip' aria-pressed='true'>Live</button> <button class='ds-chip' aria-pressed='false'>Replay (2015–2016)</button></div>",
+      "css": ":host{--color-board:#1b2420;--color-board-2:#26322c;--color-chalk:#ecebe3;--color-chalk-2:#c3c6ba;--color-chalk-3:#979e93;--color-yellow:#f2d46b;--color-pink:#f59bb0;--color-blue:#8fc7f0;--color-teal:#7fd3c0;--color-green:#a8dc8e;--color-salmon:#ff9a85;--font-hand:'Kalam','Segoe Print',cursive;--font-sans:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,sans-serif}.ds-board{background:var(--color-board);padding:24px;display:flex;gap:10px}.ds-chip{cursor:pointer;border-radius:50% 46% 52% 48% / 58% 50% 54% 46%;border:1.5px dashed rgb(236 235 227 / .25);background:transparent;padding:6px 14px;font:500 15px/1.375 var(--font-sans);color:var(--color-chalk-2)}.ds-chip:hover{color:var(--color-chalk)}.ds-chip[aria-pressed='true']{border-color:transparent;color:var(--color-chalk);box-shadow:0 0 0 2px var(--color-yellow)}.ds-chip:focus-visible{outline:2px solid var(--color-yellow);outline-offset:3px}"
     },
     {
       "name": "Board Navigation",
       "kind": "nav",
       "refersTo": "nav-link",
-      "description": "Kalam links; the active route is circled in yellow chalk.",
-      "html": "<svg width='0' height='0' style='position:absolute'><filter id='chalk' x='-10%' y='-60%' width='120%' height='220%'><feTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='2' seed='4' result='w'/><feDisplacementMap in='SourceGraphic' in2='w' scale='2.6' xChannelSelector='R' yChannelSelector='G' result='r'/><feTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='1' seed='11' result='g'/><feColorMatrix in='g' type='matrix' values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -2.6 0 0 0 2.05' result='m'/><feComposite in='r' in2='m' operator='in'/></filter></svg><nav class='ds-nav'><a class='ds-nav-a ds-active' href='#'>Forecast</a><a class='ds-nav-a' href='#'>History</a><a class='ds-nav-a' href='#'>Results</a><a class='ds-nav-a' href='#'>About</a></nav>",
-      "css": ":host{--color-board:#1b2420;--color-board-2:#26322c;--color-chalk:#ecebe3;--color-chalk-2:#c3c6ba;--color-chalk-3:#979e93;--color-rule:rgb(236 235 227 / .5);--color-rule-faint:rgb(236 235 227 / .2);--color-yellow:#f2d46b;--color-pink:#f59bb0;--color-blue:#8fc7f0;--color-teal:#7fd3c0;--color-green:#a8dc8e;--color-salmon:#ff9a85;--font-hand:'Kalam','Segoe Print',cursive;--font-sans:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,sans-serif;--ease-chalk:cubic-bezier(0.22,1,0.36,1)}.ds-nav{background:var(--color-board);padding:20px;display:flex;gap:4px}.ds-nav-a{position:relative;padding:4px 14px;font:400 20px/1.25 var(--font-hand);color:var(--color-chalk-2);text-decoration:none}.ds-nav-a:hover{color:var(--color-chalk)}.ds-active{color:var(--color-chalk)}.ds-active::before{content:'';position:absolute;inset:-2px -5px;border:2px solid var(--color-yellow);border-radius:50% 46% 52% 48% / 58% 50% 54% 46%;transform:rotate(-1.4deg);filter:url(#chalk)}.ds-nav-a:focus-visible{outline:2px solid var(--color-yellow);outline-offset:3px}"
+      "description": "Kalam links; the active route is circled with a yellow ring.",
+      "html": "<nav class='ds-nav'><a class='ds-nav-a ds-active' href='#'>Forecast</a><a class='ds-nav-a' href='#'>History</a><a class='ds-nav-a' href='#'>Results</a><a class='ds-nav-a' href='#'>About</a></nav>",
+      "css": ":host{--color-board:#1b2420;--color-board-2:#26322c;--color-chalk:#ecebe3;--color-chalk-2:#c3c6ba;--color-chalk-3:#979e93;--color-yellow:#f2d46b;--color-pink:#f59bb0;--color-blue:#8fc7f0;--color-teal:#7fd3c0;--color-green:#a8dc8e;--color-salmon:#ff9a85;--font-hand:'Kalam','Segoe Print',cursive;--font-sans:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,sans-serif}.ds-nav{background:var(--color-board);padding:20px;display:flex;gap:6px}.ds-nav-a{padding:4px 14px;border-radius:50% 46% 52% 48% / 58% 50% 54% 46%;font:400 20px/1.25 var(--font-hand);color:var(--color-chalk-2);text-decoration:none}.ds-nav-a:hover{color:var(--color-chalk)}.ds-active{color:var(--color-chalk);box-shadow:0 0 0 2px var(--color-yellow)}.ds-nav-a:focus-visible{outline:2px solid var(--color-yellow);outline-offset:3px}"
     },
     {
       "name": "Inline Select",
@@ -404,53 +403,61 @@
       "refersTo": "select-inline",
       "description": "A select written on a dashed chalk baseline.",
       "html": "<div class='ds-board'><label class='ds-lbl'>Model <select class='ds-sel'><option>1→2→3</option><option>1→3</option></select></label></div>",
-      "css": ":host{--color-board:#1b2420;--color-board-2:#26322c;--color-chalk:#ecebe3;--color-chalk-2:#c3c6ba;--color-chalk-3:#979e93;--color-rule:rgb(236 235 227 / .5);--color-rule-faint:rgb(236 235 227 / .2);--color-yellow:#f2d46b;--color-pink:#f59bb0;--color-blue:#8fc7f0;--color-teal:#7fd3c0;--color-green:#a8dc8e;--color-salmon:#ff9a85;--font-hand:'Kalam','Segoe Print',cursive;--font-sans:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,sans-serif;--ease-chalk:cubic-bezier(0.22,1,0.36,1)}.ds-board{background:var(--color-board);padding:24px}.ds-lbl{font:400 14px var(--font-sans);color:var(--color-chalk-3)}.ds-sel{cursor:pointer;border:0;border-bottom:1.5px dashed var(--color-chalk-3);background:transparent;padding:2px 4px;font:700 15px var(--font-sans);color:var(--color-chalk)}.ds-sel option{background:var(--color-board-2)}.ds-sel:focus-visible{outline:2px solid var(--color-yellow);outline-offset:3px}"
+      "css": ":host{--color-board:#1b2420;--color-board-2:#26322c;--color-chalk:#ecebe3;--color-chalk-2:#c3c6ba;--color-chalk-3:#979e93;--color-yellow:#f2d46b;--color-pink:#f59bb0;--color-blue:#8fc7f0;--color-teal:#7fd3c0;--color-green:#a8dc8e;--color-salmon:#ff9a85;--font-hand:'Kalam','Segoe Print',cursive;--font-sans:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,sans-serif;}.ds-board{background:var(--color-board);padding:24px}.ds-lbl{font:400 14px var(--font-sans);color:var(--color-chalk-3)}.ds-sel{cursor:pointer;border:0;border-bottom:1.5px dashed var(--color-chalk-3);background:transparent;padding:2px 4px;font:700 15px var(--font-sans);color:var(--color-chalk)}.ds-sel option{background:var(--color-board-2)}.ds-sel:focus-visible{outline:2px solid var(--color-yellow);outline-offset:3px}"
+    },
+    {
+      "name": "Page Head",
+      "kind": "custom",
+      "refersTo": "display",
+      "description": "Page title in Kalam with the yellow ChalkStroke beneath and a subtitle capped at 68ch.",
+      "html": "<header class='ds-head'><h1 class='ds-h1'>Does pretraining help?<svg class='ds-stroke' viewBox='0 0 300 14' preserveAspectRatio='none' aria-hidden='true'><path d='M3 9 C 48 4, 96 11, 150 7 S 240 3, 297 8' fill='none' stroke='#f2d46b' stroke-width='3.2' stroke-linecap='round' vector-effect='non-scaling-stroke'/><path d='M30 12 C 90 9, 170 12, 262 10' fill='none' stroke='#f2d46b' stroke-width='1.6' stroke-linecap='round' opacity='.55' vector-effect='non-scaling-stroke'/></svg></h1><p class='ds-sub'>Forecasts at SJCET up to 6 days ahead, scored on the held-out test period 1 Jan 2015 – 31 Dec 2016</p></header>",
+      "css": ":host{--color-board:#1b2420;--color-board-2:#26322c;--color-chalk:#ecebe3;--color-chalk-2:#c3c6ba;--color-chalk-3:#979e93;--color-yellow:#f2d46b;--color-pink:#f59bb0;--color-blue:#8fc7f0;--color-teal:#7fd3c0;--color-green:#a8dc8e;--color-salmon:#ff9a85;--font-hand:'Kalam','Segoe Print',cursive;--font-sans:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,sans-serif}.ds-head{background:var(--color-board);padding:24px;color:var(--color-chalk);font-family:var(--font-sans)}.ds-h1{display:inline-block;margin:0;font:700 44px/1.25 var(--font-hand)}.ds-stroke{display:block;width:calc(100% + 12px);height:14px;margin:-2px 0 0 -4px}.ds-sub{margin:12px 0 0;max-width:68ch;color:var(--color-chalk-2)}"
     },
     {
       "name": "Board Region",
       "kind": "card",
       "refersTo": "region",
-      "description": "A region of the board: chalk rule along the top, hand heading with a static chalk mark, no box.",
-      "html": "<svg width='0' height='0' style='position:absolute'><filter id='chalk' x='-10%' y='-60%' width='120%' height='220%'><feTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='2' seed='4' result='w'/><feDisplacementMap in='SourceGraphic' in2='w' scale='2.6' xChannelSelector='R' yChannelSelector='G' result='r'/><feTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='1' seed='11' result='g'/><feColorMatrix in='g' type='matrix' values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -2.6 0 0 0 2.05' result='m'/><feComposite in='r' in2='m' operator='in'/></filter></svg><section class='ds-region'><h2 class='ds-h2'><span class='ds-mark'>Temperature at SJCET</span> <small class='ds-note'>(last 14 days + 6-day forecast)</small></h2><p class='ds-take'>Pretraining helps most for Tmax with little local data.</p></section>",
-      "css": ":host{--color-board:#1b2420;--color-board-2:#26322c;--color-chalk:#ecebe3;--color-chalk-2:#c3c6ba;--color-chalk-3:#979e93;--color-rule:rgb(236 235 227 / .5);--color-rule-faint:rgb(236 235 227 / .2);--color-yellow:#f2d46b;--color-pink:#f59bb0;--color-blue:#8fc7f0;--color-teal:#7fd3c0;--color-green:#a8dc8e;--color-salmon:#ff9a85;--font-hand:'Kalam','Segoe Print',cursive;--font-sans:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,sans-serif;--ease-chalk:cubic-bezier(0.22,1,0.36,1)}.ds-region{position:relative;background:var(--color-board);padding:22px 24px 24px;color:var(--color-chalk);font-family:var(--font-sans)}.ds-region::before{content:'';position:absolute;top:0;left:24px;right:24px;height:2px;background:var(--color-rule);filter:url(#chalk)}.ds-h2{font:700 26px/1.25 var(--font-hand);margin:0 0 12px}.ds-mark{position:relative}.ds-mark::after{content:'';position:absolute;left:-2px;width:min(100%,9em);bottom:-5px;height:2px;background:var(--color-chalk);opacity:.55;filter:url(#chalk)}.ds-note{margin-left:6px;font:400 15px var(--font-sans);color:var(--color-chalk-3)}.ds-take{margin:0;max-width:82ch;color:var(--color-chalk-2)}"
+      "description": "A region of the board: 2px chalk rule along the top, hand heading with a chalk underline, no box.",
+      "html": "<section class='ds-region'><h2 class='ds-h2'><span class='ds-mark'>Temperature at SJCET</span> <small class='ds-note'>(last 14 days + 6-day forecast)</small></h2><p class='ds-take'>Pretraining helps most for Tmax with little local data.</p></section>",
+      "css": ":host{--color-board:#1b2420;--color-board-2:#26322c;--color-chalk:#ecebe3;--color-chalk-2:#c3c6ba;--color-chalk-3:#979e93;--color-yellow:#f2d46b;--color-pink:#f59bb0;--color-blue:#8fc7f0;--color-teal:#7fd3c0;--color-green:#a8dc8e;--color-salmon:#ff9a85;--font-hand:'Kalam','Segoe Print',cursive;--font-sans:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,sans-serif}.ds-region{background:var(--color-board);border-top:2px solid rgb(236 235 227 / .35);padding:20px 24px 24px;color:var(--color-chalk);font-family:var(--font-sans)}.ds-h2{font:700 26px/1.25 var(--font-hand);margin:0 0 12px}.ds-mark{border-bottom:2px solid rgb(236 235 227 / .4);padding-bottom:2px}.ds-note{margin-left:8px;font:400 15px var(--font-sans);color:var(--color-chalk-3)}.ds-take{margin:0;max-width:82ch;color:var(--color-chalk-2)}"
     },
     {
       "name": "Day Column",
       "kind": "custom",
       "refersTo": "day-column",
       "description": "One forecast day as a ruled column, figures in fixed data chalks.",
-      "html": "<svg width='0' height='0' style='position:absolute'><filter id='chalk' x='-10%' y='-60%' width='120%' height='220%'><feTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='2' seed='4' result='w'/><feDisplacementMap in='SourceGraphic' in2='w' scale='2.6' xChannelSelector='R' yChannelSelector='G' result='r'/><feTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='1' seed='11' result='g'/><feColorMatrix in='g' type='matrix' values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -2.6 0 0 0 2.05' result='m'/><feComposite in='r' in2='m' operator='in'/></filter></svg><article class='ds-day'><div class='ds-top'><div><div class='ds-date'>Mon, 12 Oct 2026</div><div class='ds-sub'>issued 8 Oct, 4 days ahead</div></div><span class='ds-badge'>Day 1</span></div><dl class='ds-dl'><dt>max</dt><dd class='ds-max'>32°C</dd><dt>min</dt><dd class='ds-min'>22°C</dd></dl><div class='ds-rain'><span>Rainfall</span><b>3.1 mm</b><span class='ds-bar'><i style='width:61%'></i></span></div></article>",
-      "css": ":host{--color-board:#1b2420;--color-board-2:#26322c;--color-chalk:#ecebe3;--color-chalk-2:#c3c6ba;--color-chalk-3:#979e93;--color-rule:rgb(236 235 227 / .5);--color-rule-faint:rgb(236 235 227 / .2);--color-yellow:#f2d46b;--color-pink:#f59bb0;--color-blue:#8fc7f0;--color-teal:#7fd3c0;--color-green:#a8dc8e;--color-salmon:#ff9a85;--font-hand:'Kalam','Segoe Print',cursive;--font-sans:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,sans-serif;--ease-chalk:cubic-bezier(0.22,1,0.36,1)}.ds-day{position:relative;background:var(--color-board);padding:22px 20px 16px;color:var(--color-chalk);font-family:var(--font-sans);max-width:420px}.ds-day::before{content:'';position:absolute;top:0;left:20px;right:20px;height:2px;background:var(--color-rule);filter:url(#chalk)}.ds-top{display:flex;justify-content:space-between;align-items:baseline}.ds-date{font:700 23px/1.25 var(--font-hand)}.ds-sub{font-size:14px;color:var(--color-chalk-3)}.ds-badge{font:700 19px var(--font-hand);color:var(--color-yellow);border-bottom:2px solid var(--color-yellow)}.ds-dl{display:grid;grid-template-columns:auto auto;justify-content:start;align-items:baseline;gap:4px 12px;margin:20px 0;font-variant-numeric:tabular-nums}.ds-dl dt{font-size:14px;color:var(--color-chalk-3)}.ds-dl dd{margin:0;font-size:34px;font-weight:700;line-height:1}.ds-max{color:var(--color-pink)}.ds-min{color:var(--color-blue)}.ds-rain{display:flex;align-items:center;gap:12px;border-top:1px dashed var(--color-rule-faint);padding-top:14px;font-size:14px;color:var(--color-chalk-3)}.ds-rain b{font-size:21px;color:var(--color-chalk)}.ds-bar{flex:1;height:8px;border:1px solid var(--color-rule-faint);border-radius:1px;overflow:hidden}.ds-bar i{display:block;height:100%;background:repeating-linear-gradient(-55deg,var(--color-teal) 0 2px,transparent 2px 5px)}"
+      "html": "<article class='ds-day'><div class='ds-top'><div><div class='ds-date'>Mon, 12 Oct 2026</div><div class='ds-sub'>issued 8 Oct, 4 days ahead</div></div><span class='ds-badge'>Day 4</span></div><dl class='ds-dl'><dt>max</dt><dd class='ds-max'>32°C</dd><dt>min</dt><dd class='ds-min'>22°C</dd></dl><div class='ds-rain'><span>Rain probability</span><b>61%</b><span class='ds-bar'><i style='width:61%'></i></span></div></article>",
+      "css": ":host{--color-board:#1b2420;--color-board-2:#26322c;--color-chalk:#ecebe3;--color-chalk-2:#c3c6ba;--color-chalk-3:#979e93;--color-yellow:#f2d46b;--color-pink:#f59bb0;--color-blue:#8fc7f0;--color-teal:#7fd3c0;--color-green:#a8dc8e;--color-salmon:#ff9a85;--font-hand:'Kalam','Segoe Print',cursive;--font-sans:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,sans-serif}.ds-day{background:var(--color-board);border-top:2px solid rgb(236 235 227 / .35);padding:20px 20px 16px;color:var(--color-chalk);font-family:var(--font-sans);max-width:420px}.ds-top{display:flex;justify-content:space-between;align-items:baseline}.ds-date{font:700 23px/1.25 var(--font-hand)}.ds-sub{font-size:14px;color:var(--color-chalk-3)}.ds-badge{font:700 19px var(--font-hand);color:var(--color-yellow);border-bottom:2px solid rgb(242 212 107 / .7)}.ds-dl{display:grid;grid-template-columns:auto auto;justify-content:start;align-items:baseline;gap:4px 12px;margin:20px 0;font-variant-numeric:tabular-nums}.ds-dl dt{font-size:14px;color:var(--color-chalk-3)}.ds-dl dd{margin:0;font-size:34px;font-weight:700;line-height:1}.ds-max{color:var(--color-pink)}.ds-min{color:var(--color-blue)}.ds-rain{display:flex;align-items:center;gap:12px;border-top:1px dashed rgb(236 235 227 / .2);padding-top:14px;font-size:14px;color:var(--color-chalk-3)}.ds-rain b{font-size:21px;color:var(--color-chalk)}.ds-bar{flex:1;height:8px;border:1px solid rgb(236 235 227 / .2);border-radius:1px;overflow:hidden}.ds-bar i{display:block;height:100%;background:repeating-linear-gradient(-55deg,var(--color-teal) 0 2px,transparent 2px 5px)}"
     },
     {
       "name": "Results Table Best Value",
       "kind": "custom",
       "refersTo": "table-head",
-      "description": "Metric table; the best value in a column is circled in green chalk.",
-      "html": "<svg width='0' height='0' style='position:absolute'><filter id='chalk' x='-10%' y='-60%' width='120%' height='220%'><feTurbulence type='fractalNoise' baseFrequency='0.7' numOctaves='2' seed='4' result='w'/><feDisplacementMap in='SourceGraphic' in2='w' scale='2.6' xChannelSelector='R' yChannelSelector='G' result='r'/><feTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='1' seed='11' result='g'/><feColorMatrix in='g' type='matrix' values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -2.6 0 0 0 2.05' result='m'/><feComposite in='r' in2='m' operator='in'/></filter></svg><table class='ds-t'><thead><tr><th>Model</th><th>RMSE Tmax</th></tr></thead><tbody><tr><td>1→3</td><td class='ds-best'>1.45</td></tr><tr><td>scratch</td><td>2.18</td></tr></tbody></table>",
-      "css": ":host{--color-board:#1b2420;--color-board-2:#26322c;--color-chalk:#ecebe3;--color-chalk-2:#c3c6ba;--color-chalk-3:#979e93;--color-rule:rgb(236 235 227 / .5);--color-rule-faint:rgb(236 235 227 / .2);--color-yellow:#f2d46b;--color-pink:#f59bb0;--color-blue:#8fc7f0;--color-teal:#7fd3c0;--color-green:#a8dc8e;--color-salmon:#ff9a85;--font-hand:'Kalam','Segoe Print',cursive;--font-sans:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,sans-serif;--ease-chalk:cubic-bezier(0.22,1,0.36,1)}.ds-t{background:var(--color-board);border-collapse:collapse;font:400 15px var(--font-sans);color:var(--color-chalk);font-variant-numeric:tabular-nums lining-nums}.ds-t th{border-bottom:1.5px solid var(--color-rule);padding:10px 12px;font-size:14px;font-weight:500;color:var(--color-chalk-3);text-align:right}.ds-t th:first-child,.ds-t td:first-child{text-align:left}.ds-t td{border-bottom:1px solid rgb(236 235 227 / .11);padding:10px 12px;text-align:right}.ds-best{position:relative;font-weight:700;color:var(--color-green)}.ds-best::before{content:'';position:absolute;inset:5px 2px 5px auto;width:4.2em;border:1.6px solid var(--color-green);border-radius:50%;transform:rotate(-3deg);filter:url(#chalk);opacity:.85}"
+      "description": "Metric table; the best value in a column is bold green inside a hand-rounded green ring.",
+      "html": "<table class='ds-t'><thead><tr><th>Model</th><th>Max RMSE (°C)</th></tr></thead><tbody><tr><td>Persistence</td><td><span class='ds-best'>1.12</span></td></tr><tr><td>GNN, Region → SJCET (1→3)</td><td>1.45</td></tr></tbody></table>",
+      "css": ":host{--color-board:#1b2420;--color-board-2:#26322c;--color-chalk:#ecebe3;--color-chalk-2:#c3c6ba;--color-chalk-3:#979e93;--color-yellow:#f2d46b;--color-pink:#f59bb0;--color-blue:#8fc7f0;--color-teal:#7fd3c0;--color-green:#a8dc8e;--color-salmon:#ff9a85;--font-hand:'Kalam','Segoe Print',cursive;--font-sans:'Atkinson Hyperlegible Next','Atkinson Hyperlegible',system-ui,sans-serif}.ds-t{background:var(--color-board);border-collapse:collapse;font:400 15px var(--font-sans);color:var(--color-chalk);font-variant-numeric:tabular-nums}.ds-t th{border-bottom:1.5px solid rgb(236 235 227 / .35);padding:10px 12px;font-size:14px;font-weight:500;color:var(--color-chalk-3);text-align:right}.ds-t th:first-child,.ds-t td:first-child{text-align:left}.ds-t td{border-bottom:1px solid rgb(236 235 227 / .12);padding:10px 12px;text-align:right}.ds-best{display:inline-block;padding:4px 10px;font-weight:700;color:var(--color-green);border-radius:50% 46% 52% 48% / 58% 50% 54% 46%;box-shadow:0 0 0 1.5px rgb(168 220 142 / .85)}"
     }
   ],
   "narrative": {
     "northStar": "The Lecture-hall Blackboard",
-    "overview": "The whole app is one ruled slate board on which the project is explained to a seminar audience. Pages are not stacks of cards; they are regions of the same board, separated by hand-drawn chalk rules along their top edge, written in a hand face for headings and a highly legible sans for every figure. The board itself carries a faint 40px ruled grid, chalk-dust grain and a few half-erased smudges; a wooden chalk tray with four sticks of chalk closes the foot of every page.\n\nThe hand belongs to structure, never to data. Rules, outlines, underlines and selection rings pass through one SVG displacement filter (`#chalk`) so their edges roughen and break into grain; numbers, chart lines and points stay crisp vector. Bars are the one data mark that takes chalk, and only as diagonal hatching, not as filtered texture. This was the direction's stated risk: the world turns into a classroom costume the moment chalk texture touches the numbers.\n\nThere is a single dark theme (the board); no light mode. Density is a lecture slide's, not a dashboard's: generous gaps between regions (40px rows, 48px columns), short readable measures (68 to 82ch), and one idea per region with a plain-language takeaway sentence under its heading.",
+    "overview": "The whole app is one ruled slate board on which the project is explained to a seminar audience. Pages are not stacks of cards; they are regions of the same board, separated by chalk rules along their top edge, written in a hand face for headings and a highly legible sans for every figure. The board carries a faint 40px ruled grid; a wooden chalk tray with four sticks of chalk closes the foot of every page.\n\nThe hand belongs to structure, never to data. Headings, rules, outlines and selection rings are drawn with uneven radii and an SVG chalk stroke so they look written; numbers, chart lines and points stay crisp. Bars are the one data mark that takes chalk, as diagonal hatching.\n\nThere is a single dark theme (the board); no light mode. Density is a lecture slide's, not a dashboard's: generous gaps between regions (40px rows, 48px columns), short readable measures (68 to 82ch), and one idea per region with a plain-language takeaway sentence under its heading.",
     "keyCharacteristics": [
       "One ruled slate board; regions divided by chalk rules, no boxed cards.",
       "Kalam for headings, navigation and day names; Atkinson Hyperlegible Next for every figure and all reading text.",
       "A closed palette: board, chalk and eight chalk colours, each bound to a fixed data role.",
-      "Chalk filter on structure only; data stays crisp, bars get chalk hatching.",
+      "Hand-drawn shapes on structure only; data stays crisp, bars get chalk hatching.",
       "Selection is shown by circling in chalk; the best value is circled in green.",
-      "One authored motion: the page title's yellow underline writes itself in."
+      "No decorative motion; the board is still."
     ],
     "rules": [
       {
         "name": "The One Chalk Per Meaning Rule",
-        "body": "A quantity or model keeps its chalk on every page: Tmax is pink, Tmin is blue, rain is teal, suspect is orange, and each model has exactly one colour (`--color-m-*`). Never reuse a data chalk decoratively.",
+        "body": "A quantity or model keeps its chalk on every page: Tmax is pink, Tmin is blue, rain is teal, suspect is orange, and each model has exactly one colour (`MODEL_COLOURS` in `theme.ts`). Never reuse a data chalk decoratively.",
         "section": "colors"
       },
       {
         "name": "The Closed Box Rule",
-        "body": "New colours are not added ad hoc; a new data role is aliased to an existing chalk in `@theme`.",
+        "body": "New colours are not added ad hoc; a new data role is aliased to an existing chalk. `index.css` (@theme) and `theme.ts` must stay in step.",
         "section": "colors"
       },
       {
@@ -462,22 +469,30 @@
         "name": "The Nothing Lifts Off The Board Rule",
         "body": "Regions, buttons and chips have no shadow; a box on the board is a chalk outline, not a raised card.",
         "section": "elevation"
+      },
+      {
+        "name": "The Utilities Only Rule",
+        "body": "All styling is Tailwind utility classes; index.css holds only the import and @theme. Recharts takes props, Leaflet takes arbitrary variants on its container. No SVG filters, noise textures or fixed backgrounds.",
+        "section": "implementation"
       }
     ],
     "dos": [
+      "**Do** style with Tailwind utilities; put a repeated class list in `classes.ts`, not in a stylesheet.",
+      "**Do** style Recharts through props and `theme.ts` colours, and Leaflet through arbitrary variants on the map container.",
       "**Do** separate content with chalk rules along the top of a region; draw an outline only for notes and controls.",
-      "**Do** route every hand-drawn stroke through `filter: url(#chalk)`, and keep it off numbers, chart lines and points.",
       "**Do** fill bars with the matching `#hatch-*` pattern and a crisp stroke of the same chalk.",
-      "**Do** show a chosen option by circling it in yellow chalk, and the best figure in a column by circling it in green.",
+      "**Do** show a chosen option by circling it in yellow, and the best figure in a column by circling it in green.",
       "**Do** keep each quantity and model in its fixed chalk across every page.",
       "**Do** leave missing values as gaps or a dash with a \"not recorded\" title; never draw them as zero.",
-      "**Do** honour `prefers-reduced-motion`: the title underline and skeleton shimmer stop."
+      "**Do** add `motion-reduce:animate-none` to anything that animates (skeleton pulse, refresh spinner)."
     ],
     "donts": [
+      "**Don't** add CSS beyond the Tailwind import and `@theme` in `index.css`.",
+      "**Don't** use SVG filters, noise textures, fixed backgrounds or large masks; they made Firefox-based browsers stall.",
       "**Don't** add a light theme or a theme toggle; the board is the only surface.",
       "**Don't** wrap regions in filled, shadowed cards.",
-      "**Don't** apply the chalk filter or hand font to data values, axis ticks or tooltips.",
-      "**Don't** add motion beyond the page title's underline drawing in (900ms, 150ms delay).",
+      "**Don't** set data values, axis ticks or tooltips in the hand font.",
+      "**Don't** add decorative motion or chart entrance animation.",
       "**Don't** introduce colours outside the `@theme` palette.",
       "**Don't** strike through suspect points in dense charts; mark them hollow orange."
     ]
