@@ -8,6 +8,7 @@
 | [data-contracts.md](data-contracts.md) | Exact format of every file passed between parts |
 | [reproducibility.md](reproducibility.md) | Getting the data, rebuilding, how current results were made, backups |
 | [development.md](development.md) | Setup, conventions, checking a change, common tasks, troubleshooting |
+| [sjcet-gaps.md](sjcet-gaps.md) | Register v2 (2010–2022): Covid-19 closures and other gaps, and how they are filled |
 | [known-issues.md](known-issues.md) | Limitations, open work and technical debt |
 
 Documentation for one part lives beside its code:

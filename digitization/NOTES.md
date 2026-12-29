@@ -17,7 +17,7 @@ The transcriptions were then validated automatically:
 
 ```bash
 uv run python check_transcripts.py   # per-page: calendar, ranges, wet<=dry, min<max, rain sum
-uv run python assemble.py            # -> ../data/sjcet/sjcet_daily.csv, work/pages.csv, work/qc_report.csv
+uv run python assemble.py            # -> ../data/sjcet/sjcet_daily_v2.csv, work/pages_v2.csv, work/qc_report_v2.csv
 ```
 
 The transcripts double as **OCR training labels** once cells are
@@ -97,10 +97,10 @@ range 57–100%.
 
 ## Not done yet
 
-- **Phone photos** (`About/Dataset/Main/*.jpg`, 289): some repeat 2010–2016 (use the scans),
-  and the rest cover **January 2017 onwards**, at least to January 2022 (a "Covid-19 closed"
-  page). They need inventory (`pages.csv`), rotation/perspective correction and
-  transcription the same way.
+- **Phone photos** for January 2017 – June 2022 are transcribed into `work/transcripts_v2/`
+  (February 2018 has no daily page). See [docs/sjcet-gaps.md](../docs/sjcet-gaps.md) for v2,
+  the Covid-19 closures and the gap filling. 2010–2016 was read a second time for v2 and compared
+  with v1 cell by cell.
 - `cells.csv` for the review tool: needs cell cropping (`grid_cells.py`) to
   attach crops to the transcribed values.
 - A residual error rate: a second person should re-read a random 3–5% of `ok` cells.

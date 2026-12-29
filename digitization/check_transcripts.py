@@ -1,6 +1,7 @@
-"""Sanity-check hand transcriptions in work/transcripts/*.csv.
+"""Sanity-check hand transcriptions in work/transcripts_v2/*.csv.
 
-    uv run python check_transcripts.py [m05 m11 ...]
+    uv run python check_transcripts.py [m201007 m201701 ...]
+    uv run python check_transcripts.py --dir work/transcripts [m05 m11 ...]   # the old v1 transcripts
 
 For each month: sum of daily rain vs the total written on the page, the
 calendar (row count = days in month), and per-row range/consistency rules.
@@ -13,7 +14,7 @@ from pathlib import Path
 import pandas as pd
 
 HERE = Path(__file__).parent
-TDIR = HERE / "work" / "transcripts"
+TDIR = HERE / "work" / "transcripts_v2"
 
 
 def read(path):
@@ -55,7 +56,10 @@ def check(path):
 
 
 def main():
+    global TDIR
     names = sys.argv[1:]
+    if names[:1] == ["--dir"]:
+        TDIR, names = HERE / names[1], names[2:]
     paths = [TDIR / f"{n}.csv" for n in names] if names else sorted(TDIR.glob("m*.csv"))
     bad = 0
     for p in paths:
