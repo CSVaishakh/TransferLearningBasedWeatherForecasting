@@ -1,34 +1,30 @@
 \section{Conclusion}\label{sec:conclusion}
 
-This paper digitized the July~2010--December~2016 handwritten weather register
-of SJCET into 1{,}549 traceable, quality-flagged daily records, 59 of 78 months
-of which are confirmed against the observers' own rainfall totals, and used it to
-fine-tune a graph neural network pretrained on 36 years of regional reanalysis
-and six reference stations. On held-out years, averaged over three seeds, the
-variant pretrained on the regional reanalysis alone forecasts next-day maximum
-and minimum temperature with an RMSE of 1.45 and 1.15\,\degree C, 34--43\% less
-error than the same network trained on the station alone, and pretraining is
-significantly better than training from scratch at every lead day. With only
-10--25\% of the local training months the pretrained models have the lowest mean
-error for maximum temperature, which shows that the regional stages carry most
-of the knowledge the forecast needs when local data is scarce.
+We digitized SJCET's handwritten morning weather register from July~2010 to
+December~2016 into 1{,}549 quality-flagged daily records, with 59 of 78 monthly
+sheets matching the observers' written rainfall totals within 0.1\,cm. Using
+those records, we fine-tuned a graph neural network pretrained on 36 years of
+regional reanalysis and six NOAA stations. Over 2015--2016 (three-seed mean),
+the 1$\to$3 model reached day-1 RMSEs of 1.45\,\degree C ($T_{\max}$) and
+1.15\,\degree C ($T_{\min}$). That is 32--43\% lower than training the same
+network from scratch, with statistically significant gains on all six lead days.
+When only 10--25\% of SJCET's training months were used, pretraining gave the
+lowest mean $T_{\max}$ error of any tested method.
 
-The study also reports where transfer does not help. With all local data the
-pretrained model is only level with XGBoost, no better than climatology for
-minimum temperature, and worse than persistence one day ahead; the
-reference-station stage brings no benefit; and rainfall at a single gauge remains weakly
-predictable. Three practical lessons follow. The observers' monthly
-checksums did more for data quality than any recognition model; simple
-baselines are indispensable for an honest assessment; and with a short record,
-training length should be chosen over several held-out years rather than one.
+There are clear limits, however. With all local training months
+included, the pretrained GNN tied XGBoost, did not significantly beat
+climatology on $T_{\min}$, and trailed day-1 persistence. Stage~2 added no
+benefit at full data, and single-gauge rainfall remained hard to predict. In
+practice, checking daily rain against written monthly sums caught far more
+errors than zero-shot OCR could handle, simple baselines prevented overstating
+the results, and leave-one-year-out cross-validation avoided an early-stop
+warm bias caused by an unusual 2014 validation year.
 
-Future work will transcribe the post-2016 photographs
-of the register, using the existing transcripts as OCR training labels~\cite{singh2025ocr}, to lengthen the
-record and restore the station's inputs to the live forecast; blend the
-pretrained model with station climatology for low-variance variables; and add
-more and closer reference stations. All results come from one station and one
-two-year test period. Every data source and tool used is free and the model
-trains on a CPU, so the pipeline could be applied at other small stations that
-hold paper weather records, but whether the pretraining gain carries over is
-untested. A direct check would repeat stage~3 at a NOAA station treated as a
-data-poor target.
+Future work will focus on the post-2016 phone photographs of the register. Using
+our 2010--2016 transcripts as training labels for OCR~\cite{singh2025ocr} would
+bring recent readings back into live forecasts. Other straightforward next
+steps include blending neural output with climatology for $T_{\min}$ and adding
+closer weather stations to the graph. Because the code uses free data and runs
+on a CPU, other stations with old paper logs could reuse it, although transfer
+to a second site is still untested. Holding out a NOAA station as a synthetic
+data-poor target in Stage~3 would test that directly.

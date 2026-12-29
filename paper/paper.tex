@@ -92,33 +92,32 @@ Transfer Learning for Data-Efficient Local Weather Forecasting}
 
 \begin{abstract}
 \boldmath
-Data-driven weather models now rival numerical prediction, but they are
-trained on decades of dense gridded data and cannot be trained from the few
-years of handwritten readings held by a typical small station. This paper
-rescues such a record and asks how far transfer learning can stand in for the
-missing years. The handwritten weather register of a college campus in the
-Western Ghats of Kerala, India, was transcribed for July~2010 to December~2016,
-checked automatically and reconciled against the observers' own monthly rainfall
-totals, giving 1{,}549 traceable daily records, 59 of 78 months of which agree
-with the written totals to within 0.1\,cm. A graph neural network with GATv2
-message passing over a 1{,}069-node graph is then trained in three stages: on
-36 years of NASA POWER reanalysis over India and Kerala, on six NOAA GSOD
-reference stations, and finally on the digitized register, from which it
-forecasts maximum and minimum temperature and rainfall up to six days ahead.
-On the held-out years 2015--2016, averaged over three seeds, the variant
-pretrained on the regional reanalysis alone forecasts next-day maximum and
-minimum temperature with a root-mean-square error of 1.45 and 1.15\,\degree C.
-Pretraining lowers the error by 32--43\% against the same network trained on the
-station alone, a difference that is significant at every lead day under a paired
-block bootstrap, and with only 10--25\% of the local training months the
-pretrained models have the lowest mean error of all methods for maximum
-temperature. With all local data, however, they are statistically
-indistinguishable from XGBoost, no better than climatology for the low-variance
-minimum temperature, and worse than persistence one day ahead. The length of the
-final fine-tuning proved decisive: stopping it on a single, atypical validation
-year left a warm bias in minimum temperature, which choosing it by
-leave-one-year-out cross-validation more than halved. Rainfall at a single gauge
-remains weakly predictable.
+Data-driven weather models now rival numerical forecasts at global scale, but
+they need decades of gridded reanalysis to train. A small weather station does
+not have that kind of archive. In this paper, we ask how much a pretrained
+network can help when only a short, digitized station record is available. We
+typed 78 monthly sheets (July~2010 to December~2016) of handwritten morning
+registers from a college station in Palai, Kerala, checked the entries against
+physical limits, and compared daily rain sums with the written monthly totals.
+The resulting file has 1{,}549 daily records, and 59 of the 78 months agree
+with the written rainfall total within 0.1\,cm. Using a 1{,}069-node graph, we
+trained a GATv2 graph neural network in three stages: NASA POWER reanalysis
+across India and Kerala (1990--2025), six NOAA GSOD stations, and the campus
+register. The network outputs six-day forecasts of maximum temperature, minimum
+temperature, and rainfall. Over 2015--2016 (mean of three seeds), the model
+pretrained on reanalysis alone (1$\to$3) achieves day-1 RMSEs of 1.45\,\degree C
+for maximum temperature and 1.15\,\degree C for minimum temperature, which is
+32--43\% below the same network trained from scratch on campus data. A paired
+block bootstrap finds that gap significant at all six lead days. At 10--25\% of
+the local training months, pretraining gives the lowest mean error on maximum
+temperature among all methods we tested. Once all local months are used,
+however, the GNN ties XGBoost, does not significantly beat climatology on
+minimum temperature, and trails persistence on day~1. Adding the six NOAA
+stations does not improve full-data scores. Fine-tuning length also affected
+the results: early stopping on 2014 alone stopped too soon and left a warm bias
+in minimum temperature, whereas leave-one-year-out cross-validation cut that
+bias by more than half. Single-gauge rainfall stayed poorly predictable for all
+models.
 \end{abstract}
 
 \begin{IEEEkeywords}

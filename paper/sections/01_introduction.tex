@@ -1,59 +1,51 @@
 \section{Introduction}\label{sec:introduction}
 
-Kerala receives two monsoons, and the Western Ghats produce sharp differences
-in temperature and rainfall over a few tens of kilometres, so a forecast issued
-for a district or a grid cell can be poor for a particular site. Many such
-sites already hold the record a local forecast would need. At St.~Joseph's
-College of Engineering and Technology (SJCET), Palai, staff have read the
-campus weather station every working morning at about 08:30 for close to twenty
-years and written the dry- and wet-bulb temperatures, the maximum and minimum
-temperatures and the rainfall into a paper register. On paper, however, the
-record can be neither analysed nor used to train a model, and rescuing even a
-modest number of paper observations is known to change what is understood about
-past weather~\cite{hawkins2023}.
+Palai lies in the foothills of the Western Ghats in Kerala, where two monsoon
+seasons and uneven terrain produce noticeable weather differences over short
+distances. A district forecast or a coarse grid value can miss conditions at a
+specific campus or farm. At St.~Joseph's College of Engineering and Technology
+(SJCET), Palai, staff have read the college weather station at roughly 08:30 on
+working mornings for nearly twenty years. They write dry-bulb, wet-bulb,
+maximum, and minimum temperatures and rainfall into paper registers. Those
+books are useful data. Even modest rescues of old paper logs can alter our
+view of past weather~\cite{hawkins2023}, but no model can read a scanned page
+directly.
 
-Digitizing the register does not by itself make a forecast possible. The clean
-scans cover July~2010 to December~2016 and, because the station is read on
-working days only, yield 1{,}549 observed days. Data-driven models such as
-Pangu-Weather~\cite{bi2023pangu}, GraphCast~\cite{lam2023graphcast} and
-FuXi~\cite{chen2023fuxi} now rival operational numerical weather prediction, but
-they learn from decades of dense, gridded global reanalysis; a network trained
-on a few years of one station's readings would simply memorise them. Regional
-reanalysis and station archives, conversely, cover India daily for decades but
-describe grid-cell averages or other places rather than the campus.
+Digitization alone still leaves a short time series. The clean register pages
+run from July~2010 to December~2016, and weekends and holidays are blank, so
+there are 1{,}549 observed days in total. Recent neural weather models such as
+Pangu-Weather~\cite{bi2023pangu}, GraphCast~\cite{lam2023graphcast}, and
+FuXi~\cite{chen2023fuxi} match operational physics models, yet all of them are
+trained on nearly 40 years of global reanalysis. A similar network trained only
+on a few years from one station overfits. Gridded regional reanalysis and
+synoptic station archives go back much further across India, but they describe
+grid-cell averages or other towns, not the SJCET yard.
 
-Transfer learning connects the two by reusing what a model learns on a
-data-rich source task to improve a related, data-poor target
-task~\cite{pal2024transfer}. Nipen \emph{et al.}~\cite{nipen2026bris} showed
-that a graph neural network (GNN) pretrained on global reanalysis and refined on
-only 3.3 years of regional analyses outperforms an operational regional
-forecast for 2-m temperature. This work carries the idea one level further down, from a region to a
-single station: the model learns the weather from abundant regional data and
-uses the small, carefully digitized local record only to adapt to the site. The
-research question is quantitative: \emph{how much of the scarce local record
-does a pretrained model need, and where does pretraining stop helping?}
+Transfer learning is a direct way to connect those two data sources: learn
+general weather dynamics where data is abundant, then adapt to the target
+station~\cite{pal2024transfer}. Nipen \emph{et al.}~\cite{nipen2026bris} did
+this at regional scale with Bris, pretraining a graph neural network (GNN) on
+global reanalysis and refining it on 3.3 years of regional analyses to beat an
+operational ensemble on 2-m temperature. We push the same setup down to one
+station. The question we test is practical: how much local register data does a
+pretrained GNN need, and where does pretraining stop paying off?
 
-The contributions of this paper are as follows.
-\begin{itemize}
-  \item A validated digital register: 78 months of a handwritten station record,
-  transcribed cell by cell, checked against physical constraints and reconciled
-  against the observers' own monthly rainfall totals, with every value
-  traceable to its page and flagged rather than deleted.
-  \item A three-stage transfer-learning procedure, region $\to$ reference
-  stations $\to$ target station, on a single heterogeneous graph in which the
-  target station is an ordinary node that is hidden in the first two stages and
-  revealed in the third.
-  \item A data-efficiency study over three training strategies, four fractions
-  of local data and three seeds, scored against persistence, climatology,
-  XGBoost and a network trained from scratch on matched test days, with paired
-  significance tests, a check against the register's stuck thermometer, and the
-  negative results.
-  \item An end-to-end, file-based system, from register page to a live six-day
-  forecast served through a web application, built entirely on free data and a
-  CPU.
-\end{itemize}
+We built the digitization and forecasting workflows as separate steps that pass
+files on disk (Fig.~\ref{fig:f1}). First, we entered 78 monthly sheets of the
+SJCET register by hand, ran physical checks, and compared daily rainfall to the
+monthly totals written by the observers. Doubtful rows were kept and flagged
+with page notes instead of dropped. Next, we put regional reanalysis, six NOAA
+stations, and the SJCET station on one graph, leaving SJCET masked out until
+the final stage of training. We ran three training strategies across four
+fractions of local training months and three random seeds. All runs were
+compared against persistence, climatology, XGBoost, and a GNN trained from
+scratch on the same test days, with paired significance tests, a check for the
+register's stuck thermometer, and the negative results included. Everything
+uses free public data and runs on a laptop CPU, and a small web app displays
+live six-day forecasts.
 
-Section~\ref{sec:literature} reviews related work, Section~\ref{sec:methodology}
-describes the digitization and the model, Section~\ref{sec:results} reports the
-results, and Section~\ref{sec:conclusion} concludes. Fig.~\ref{fig:f1} gives an
-overview of the system.
+The rest of the paper is organized as follows. Section~\ref{sec:literature}
+covers related work. Section~\ref{sec:methodology} explains the register
+digitization, the weather graph, the model, and the evaluation setup.
+Section~\ref{sec:results} gives the experimental results, and
+Section~\ref{sec:conclusion} concludes.

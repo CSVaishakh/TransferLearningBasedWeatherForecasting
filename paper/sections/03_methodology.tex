@@ -1,212 +1,205 @@
 \section{Methodology}\label{sec:methodology}
 
-The system has two tracks that communicate only through files
-(Fig.~\ref{fig:f1}): a digitization track that turns register pages into one
-quality-flagged daily file, and a model track that joins that file with
-regional data on a graph, trains the forecaster in three stages and writes
-forecasts and metrics that a web application serves.
+Digitization and forecasting are kept separate and communicate only through
+files on disk (Fig.~\ref{fig:f1}). The digitization scripts turn monthly PDF
+scans into one flagged daily CSV. The forecasting scripts combine that CSV with
+reanalysis grids and station data in a graph, run staged training, and write
+forecasts and metrics for the web application.
 
 \subsection{Digitization of the Register}
 
-The source is a scanned PDF with one page per month from July~2010 to
-December~2016 (78 months), together with summary pages that give the rainfall
-of every month and year. Each page was processed in four steps:
-(i)~\emph{transcribe} every cell as written into one CSV per page, with a header
-recording the year, month and column order, since two layouts occur;
-(ii)~\emph{check} the page automatically: the row count matches the days of the
-month, values fall in physical ranges, the wet bulb does not exceed the dry
-bulb, the minimum is below the maximum, and the rain column sums to the written
-total; (iii)~\emph{re-read} disagreements zoomed in and decide whether the error
-is the transcriber's or the observer's; and (iv)~\emph{assemble} all pages on a
-complete calendar, converting rain to millimetres and storing a flag and a note
-for every row.
+The scanned register holds 78 monthly sheets (July~2010 to December~2016) plus
+annual rainfall summary sheets. We typed each cell as written into one CSV per
+month and stored the year, month, and column order in the header because the
+register layout changed midway through. A check script then tested five things:
+row count against calendar days in the month, rough physical ranges, wet-bulb
+not exceeding dry-bulb, minimum not exceeding maximum, and the sum of daily
+rain against the written monthly total. When a check failed, we zoomed into the
+scan to see whether the mistake was ours or the observer's. The monthly files
+were then merged onto a single calendar, rainfall was converted to
+millimetres, and every row received a flag and a short note.
 
-A row is flagged \emph{suspect} if its remarks call a value doubtful or
-overwritten, if it violates a physical constraint, if its rain may have
-accumulated over unread days, or if its month disagrees with the written total.
-The flag never deletes a value, and a blank rain cell is stored as \emph{not
-recorded}, never as zero. The register has its own quirks: minimum and maximum
-headers swapped from 20 June 2011, blank daily pages for November and December
-2012 although the summary gives their totals, and a maximum thermometer that
-often reads the same value for weeks (34\,\degree C on every day of January
-2013), which suggests it was reset irregularly.
+A row is flagged \emph{suspect} when the observer's remark marks an overwritten
+or doubtful value, a physical check fails, rain covers unrecorded days before
+it, or the month fails to match its written sum. Suspect values are kept in the
+CSV, not deleted. Blank rain cells are stored as missing, not zero. Three data
+quirks stood out during entry: the minimum and maximum columns swap headers on
+20~June~2011; the daily sheets for November and December~2012 are blank even
+though summary totals exist; and the maximum thermometer sometimes sticks on
+one whole degree for weeks (e.g., 34\,\degree C across January~2013), which
+points to missed resets.
 
-An OCR route was prototyped first. On 150 hand-labelled cells, zero-shot
-TrOCR~\cite{li2023trocr} read at best 35.3\% of cells exactly (character error
-rate 0.48), and fine-tuning required a GPU that was not available. For 78
-pages, manual transcription with automatic checks was faster and more reliable.
+Before typing everything by hand, we tried zero-shot TrOCR~\cite{li2023trocr}
+on 150 labelled cells. Exact accuracy topped out at 35.3\% (CER~0.48), and
+fine-tuning was not feasible without a GPU. For 78 pages, manual transcription
+with automated checks was faster and gave cleaner numbers.
 
 \subsection{Preparing the Register for Modelling}
 
-Four adjustments turn the register into a training target. First, the 08:30
-convention: rain recorded on day $D$ fell between 08:30 on $D-1$ and 08:30 on
-$D$, and the maximum read on $D$ belongs to $D-1$, so both are moved back one
-day while the minimum stays on $D$. Second, the dewpoint is derived from the
-dry-bulb temperature $T$ and wet-bulb temperature $T_w$ (\degree C) at a station
-pressure of about 1005\,hPa:
+Four steps turn the daily CSV into training targets. Readings happen at 08:30
+local time, so rain logged on day $D$ fell over the previous 24 hours, and the
+maximum temperature read that morning came from the previous afternoon. We
+shift both rain and $T_{\max}$ back to day $D-1$ and leave $T_{\min}$ on day
+$D$. Dewpoint $T_d$ is derived from dry-bulb $T$ and wet-bulb $T_w$ (\degree C)
+at a fixed pressure of 1005\,hPa:
 \begin{equation}\label{eq:e1}
 \begin{gathered}
 e_s(x)=6.112\exp\!\Big(\frac{17.67\,x}{x+243.5}\Big),\\
 e=e_s(T_w)-0.000799\cdot1005\,(T-T_w),\\
-T_d=\frac{243.5\,\ln(e/6.112)}{17.67-\ln(e/6.112)},
+T_d=\frac{243.5\,\ln(e/6.112)}{17.67-\ln(e/6.112)}.
 \end{gathered}
 \end{equation}
-and the daily mean temperature is approximated by $(T_{\max}+T_{\min})/2$.
-Third, suspect rows lose their rain value, and also their temperatures when the
-doubt concerns a reading rather than a monthly total. Fourth, a reading taken
-after an unread day contains several days of rain and is dropped. The training
-period (July~2010--2013) then holds 716 temperature days and only 249 rain days;
-2014 is used for validation and 2015--2016 for testing.
+Daily mean temperature is $(T_{\max}+T_{\min})/2$. On \emph{suspect} rows,
+rainfall is always dropped; temperatures are dropped only when the flag came
+from a doubtful reading rather than a monthly rain mismatch. Rain logged right
+after a missing day is also dropped from rainfall training because it holds
+multi-day accumulation. After filtering, the July~2010--2013 training period
+has 716 temperature days and 249 rain days. We use 2014 for validation and
+2015--2016 for testing.
 
 \subsection{Regional Data and the Weather Graph}
 
-Stage-1 data come from NASA POWER, a daily MERRA-2-based
-reanalysis~\cite{gelaro2017merra2}, for 1990--2025 on a 1\degree{} grid over
-India (6--37\degree N, 68--98\degree E) and a 0.5\degree{} grid over Kerala
-(8--13\degree N, 74--78\degree E). Nine variables are taken at every node: daily
-maximum, minimum and mean 2-m temperature, 2-m dewpoint, precipitation, surface
-pressure, the two 10-m wind components and cloud amount. Stage-2 data are NOAA
-Global Summary of the Day records, derived from the Integrated Surface
-Database~\cite{smith2011isd}, for six stations in and
-around Kerala, converted to SI units and range-checked; stations with less than
-50\% coverage were excluded. ERA5 was the original choice but its request
-queue proved impractically slow.
+Stage~1 uses daily NASA POWER data for 1990--2025, which is based on MERRA-2
+reanalysis~\cite{gelaro2017merra2}. We downloaded a 1\degree{} grid over India
+(6--37\degree N, 68--98\degree E) and a 0.5\degree{} grid over Kerala
+(8--13\degree N, 74--78\degree E). Each grid node has nine variables: 2-m
+maximum, minimum, and mean temperature, 2-m dewpoint, rainfall, surface
+pressure, eastward and northward 10-m wind components, and cloud cover. Stage~2
+adds six surface stations around Kerala from NOAA's Global Summary of the Day
+(via the Integrated Surface Database~\cite{smith2011isd}). Values were
+converted to SI units, and stations with under 50\% completeness were removed.
+We had planned to use ERA5 at first, but the download queue was too slow.
 
-All sources share one daily calendar, and every node is joined to its eight
-nearest neighbours by great-circle distance, with the edge set symmetrised
-(Table~\ref{tab:t2}, Fig.~\ref{fig:f3}). Each edge carries the east--west and
-north--south offsets, the distance and the elevation difference. A graph accepts
-the coarse grid, the fine grid, the irregular stations and the campus as they
-are, without interpolation, and makes transfer natural: SJCET is simply one more
-node, hidden in stages 1 and 2 and revealed in stage~3.
+All three sources sit on the same daily calendar. Each node links to its eight
+nearest neighbours by great-circle distance, and edges are symmetrized
+(Table~\ref{tab:t2}, Fig.~\ref{fig:f3}). Every edge stores east--west offset,
+north--south offset, distance, and elevation difference. A graph lets coarse
+grids, fine grids, irregular NOAA stations, and SJCET sit together without
+interpolating to a common grid. SJCET is just another node in the graph, kept
+masked during Stages~1 and~2 and unmasked in Stage~3.
 
 \subsection{Forecasting Model}
 
-Each node receives the last seven days of the nine variables, a matching
-$7\times9$ missing-value mask, its latitude, longitude, elevation and type, and
-the day of year of the first forecast day as $(\sin,\cos)$. Variable $k$ of node
-$v$ on day $t$ is normalised with stage-1 training statistics,
+Each node receives seven days of the nine weather variables, a $7\times9$
+missingness mask, static metadata (latitude, longitude, elevation, source
+type), and $(\sin,\cos)$ of the target day of year for lead day~1. Variable $k$
+at node $v$ and day $t$ is standardized with mean $\mu_k$ and standard deviation
+$\sigma_k$ from the Stage-1 training split:
 \begin{equation}\label{eq:e2}
 \tilde{x}_{v,t,k}=\frac{g_k(x_{v,t,k})-\mu_k}{\sigma_k},\quad
-g_k(x)=\begin{cases}\log(1+x) & k=\text{rain},\\ x & \text{otherwise,}\end{cases}
+g_k(x)=\begin{cases}\log(1+x) & k=\text{rain},\\ x & \text{otherwise.}\end{cases}
 \end{equation}
-and missing values are set to zero with the mask set, so the model can tell
-``zero'' from ``unknown'', which matters because SJCET is missing on every
-weekend and holiday.
+Missing inputs are set to zero with their mask bit flipped on. That distinction
+is important for SJCET because weekends and holidays leave regular gaps.
 
-The network follows the encode--process--decode pattern of graph weather
-models~\cite{lam2023graphcast} (Fig.~\ref{fig:f2}). A two-layer MLP encodes each
-node into a 128-dimensional state $h_i$; four pre-norm residual processor blocks
-update it as
+The architecture uses an encode--process--decode layout
+(Fig.~\ref{fig:f2})~\cite{lam2023graphcast}. A two-layer MLP maps node features
+to a 128-dimensional state $h_i$. Four pre-norm residual blocks then update
+$h_i$:
 \begin{equation}\label{eq:e3}
 \begin{aligned}
 h_i &\leftarrow h_i + \mathrm{Drop}\big(\mathrm{GATv2}(\mathrm{LN}(h))_i\big),\\
-h_i &\leftarrow h_i + \mathrm{Drop}\big(\mathrm{FFN}(\mathrm{LN}(h_i))\big),
+h_i &\leftarrow h_i + \mathrm{Drop}\big(\mathrm{FFN}(\mathrm{LN}(h_i))\big).
 \end{aligned}
 \end{equation}
-where the GATv2 layer~\cite{brody2022gatv2} aggregates the neighbours
-$j\in\mathcal{N}(i)$ with four heads and attention computed from both node
-states and the edge features $e_{ij}$:
+Each four-head GATv2 layer~\cite{brody2022gatv2} computes attention weights from
+the neighbouring states and edge features $e_{ij}$:
 \begin{equation}\label{eq:e4}
 \alpha_{ij}=\operatorname*{softmax}_{j\in\mathcal{N}(i)}
 \big(a^{\top}\mathrm{LeakyReLU}(\Theta_s h_i+\Theta_t h_j+\Theta_e e_{ij})\big).
 \end{equation}
-An MLP decoder emits all six lead days at once, which avoids the error
-accumulation of autoregressive rollout. For each lead day it predicts maximum,
-minimum and mean temperature, dewpoint, $\log(1+\text{rain})$ and a logit for
-rain $\geq2.5$\,mm, the India Meteorological Department rainy-day threshold.
-Relative humidity is derived from the forecast mean temperature and dewpoint
-with the Magnus formula rather than predicted. The model has about 0.4\,M
-parameters, is implemented in PyTorch Geometric~\cite{fey2019pyg}, and trains on
-a CPU.
+An MLP decoder predicts all six lead days at once instead of rolling out one
+day at a time, which avoids error build-up across steps. For every lead day,
+the outputs are $T_{\max}$, $T_{\min}$, $T_{\text{mean}}$, dewpoint,
+$\log(1+\text{rain})$, and a logit for rain $\geq2.5$\,mm (the India
+Meteorological Department rainy-day threshold). Relative humidity is computed
+afterwards from $T_{\text{mean}}$ and $T_d$ using the Magnus formula. Built in
+PyTorch Geometric~\cite{fey2019pyg}, the network has about 0.4\,M parameters
+and trains on CPU.
 
-The loss is a masked, node-weighted mean squared error over the regression
-targets plus a weighted binary cross-entropy for rain occurrence,
+The loss adds masked, node-weighted MSE for regression and binary cross-entropy
+for rain occurrence:
 \begin{equation}\label{eq:e5}
 \mathcal{L}=\frac{\sum m\,w\,(\hat{y}-y)^2}{\sum m\,w}
-+0.5\,\frac{\sum m\,w\,\mathrm{BCE}_{p^{+}=2}(\hat{z},o)}{\sum m\,w},
++0.5\,\frac{\sum m\,w\,\mathrm{BCE}_{p^{+}=2}(\hat{z},o)}{\sum m\,w}.
 \end{equation}
-where $m$ is the target mask, $w$ the per-node stage weight, $\hat{z}$ the rain
-logit, $o$ the observed occurrence and $p^{+}$ the positive-class weight. A
-missing target contributes nothing.
+Here $m$ is the target mask, $w$ is the per-stage node weight, $\hat{z}$ is the
+rain logit, $o$ is the binary rain label, and $p^{+}$ weights the positive
+class. Missing targets give zero gradient.
 
 \subsection{Staged Transfer Learning}
 
-Each stage closes a different gap (Table~\ref{tab:t3}). Stage~1 learns the
-\emph{weather}: how the nine variables evolve across India, with loss on all
-reanalysis nodes. Stage~2 learns the \emph{observation gap} between real
-instruments and reanalysis, with loss weights of 1 on the Kerala grid, 2 on the
-stations and 0.1 on the India grid. Stage~3 learns \emph{the site}: its 08:30
-convention, whole-degree readings and hillside location, with loss on the SJCET
-node only. Because the network has four message-passing layers, only nodes within
-four hops of SJCET affect its output, so stage~3 runs on that subgraph, which
-cuts an epoch from about 400\,s to 12\,s. Each stage starts from the best
-checkpoint of the previous one, and the splits are identical in every stage.
+Training has three stages (Table~\ref{tab:t3}). Each stage loads the best
+checkpoint from the previous one and keeps the exact same train, validation,
+and test years. Stage~1 trains on all reanalysis nodes to learn broad weather
+patterns across India. Stage~2 adds the six NOAA GSOD stations, with loss
+weights of 1 on the Kerala grid, 2 on the stations, and 0.1 on the India grid,
+so the network sees how point gauges differ from grid averages. Stage~3 puts
+loss only on SJCET to fit the local campus conditions, whole-degree rounding,
+and the 08:30 reading time. With four message-passing layers, a node only sees
+neighbours up to four hops away. Running Stage~3 on SJCET's four-hop subgraph
+instead of the whole graph cut each epoch from roughly 400\,s to 12\,s.
 
 \subsection{Choosing the Fine-Tuning Length}\label{sec:cv}
 
-Stage~3 adapts within a few epochs, so when it stops matters. Early stopping on
-the validation year is a poor guide here because 2014 is atypical in the
-register: its maximum temperature is on average 1.7\,\degree C above the nearest
-reanalysis node, against 2.4--6.2\,\degree C in the years 2010--2013, and its
-minimum temperature is level with that node instead of 0.6--1.1\,\degree C above it. The
-number of epochs is therefore chosen by leave-one-year-out cross-validation. For
-each strategy and data fraction, the local readings of one of the years
-2011--2014 are held out in turn, the loss on that year is recorded after every
-epoch, and the epoch count with the lowest mean loss over the four folds is kept.
-The final models are trained on the 2010--2013 readings for exactly that many
-epochs, without early stopping. This selects two epochs for both pretrained
-strategies (three at 10\% of the data) and one to five epochs from scratch. The
-2014 fold alone would have selected one epoch in seven of the eight pretrained
-configurations.
+Stage~3 finishes in just a few epochs, so the stopping epoch matters a lot.
+Early stopping on the 2014 validation year did not work well because 2014 is
+unusual in the SJCET register. Compared with the nearest reanalysis node, 2014
+daily maxima average only 1.7\,\degree C higher (versus 2.4--6.2\,\degree C in
+2010--2013), and minima sit close to the grid instead of running
+0.6--1.1\,\degree C warmer. To avoid relying on one odd year, we picked the
+number of Stage-3 epochs with leave-one-year-out cross-validation over
+2011--2014. For each strategy and data fraction, we held out one year at a
+time, recorded validation loss at every epoch, and selected the epoch count
+with the lowest average loss across the four folds. We then retrained on
+2010--2013 for that fixed number of epochs without early stopping. This chose
+2 epochs for both pretrained models (3 at 10\% data) and 1--5 epochs for
+scratch training. Early stopping on 2014 alone would have halted at epoch~1 in
+seven of the eight pretrained settings.
 
-This procedure replaced early stopping after the test scores of the
-early-stopped models had been seen and their warm bias noticed. The test years
-play no part in the selection, but the change was not planned in advance, so
-the early-stopped scores are reported alongside in Section~\ref{sec:results}.
+We switched to cross-validation only after seeing a warm bias in the
+test-year output of the early-stopped models. Test years never took part in the
+epoch choice, but the change was still made after inspecting test scores. Both
+sets of numbers are therefore reported in Section~\ref{sec:results}.
 
 \subsection{Evaluation Protocol}
 
-Four baselines are trained, where they train, on the same subset of SJCET
-training months as the GNN they are compared with:
-\emph{persistence} (every lead day equals today's observation);
-\emph{climatology} (the day-of-year mean of the training months, smoothed over
-$\pm15$ days); \emph{XGBoost}~\cite{chen2016xgboost} on SJCET's last seven days
-of five variables, the nearest grid node's last seven days of nine variables and
-the day of year, with one model per lead day and target (300 trees, depth 5,
-learning rate 0.05); and the \emph{GNN from scratch}, the same network and
-stage-3 procedure with random initial weights, which serves as the control for
-pretraining. The reanalysis value at the nearest grid node on the target day is
-also reported; it is not a forecast but measures how far the grid is from the
-station.
+Every trainable baseline uses the same subset of SJCET training months as the
+GNN it is compared against. We use four baselines:
+\begin{itemize}
+  \item \emph{Persistence}: repeats today's reading for all six lead days.
+  \item \emph{Climatology}: day-of-year mean over the active training months,
+  smoothed with a $\pm15$-day window.
+  \item \emph{XGBoost}~\cite{chen2016xgboost}: 300 trees, depth~5, learning
+  rate~0.05, fit separately for each target and lead day using seven days of
+  five SJCET variables, seven days of nine variables from the nearest grid
+  node, and day of year.
+  \item \emph{GNN from scratch}: same architecture initialized randomly and
+  trained with the Stage-3 setup, to measure the gain from pretraining.
+\end{itemize}
+We also report the nearest reanalysis node's value on the target day. That is
+not a causal forecast; it only shows the offset between grid and station.
 
-Persistence needs a register reading on the issue day, which is missing on
-weekends and holidays, so it can be scored on only about three quarters of the
-test days. Every model is therefore scored on two day sets: \emph{all} test days
-with a register reading, and the \emph{common} days on which persistence is also
-defined. All comparisons with persistence use the common days. A second variant,
-\emph{last-reading persistence}, repeats the most recent reading up to seven days
-old and covers almost every test day. A third day set, \emph{clean}, removes the
-days on which the register reading lies in a run of five or more identical
-consecutive values, which marks a maximum thermometer that was not reset.
+Standard persistence needs a reading on the issue day, so it is missing on
+about a quarter of test days (weekends and holidays). We therefore report scores
+on \emph{all} test days that have a target value and on the \emph{common}
+subset where persistence exists. Direct comparisons with persistence always use
+the common subset. We also report \emph{last-reading persistence} (carrying
+forward the latest reading up to seven days back) and a \emph{clean} subset
+that drops days sitting inside runs of five or more identical consecutive
+thermometer readings.
 
-The primary score is the root-mean-square error, and skill is the MSE skill
-score against a reference forecast $r$ on the same days,
+Scores are computed at SJCET in physical units per lead day using RMSE and MSE
+skill score against reference $r$:
 \begin{equation}\label{eq:e6}
 \mathrm{RMSE}=\sqrt{\frac{1}{n}\sum_{i=1}^{n}(\hat{y}_i-y_i)^2},\qquad
-\mathrm{SS}_r=1-\frac{\sum_i(\hat{y}_i-y_i)^2}{\sum_i(r_i-y_i)^2},
+\mathrm{SS}_r=1-\frac{\sum_i(\hat{y}_i-y_i)^2}{\sum_i(r_i-y_i)^2}.
 \end{equation}
-so that $\mathrm{SS}_r>0$ means the model beats $r$; climatology and
-persistence serve as references. The bias and $R^2$ are also reported, and rain
-occurrence ($\geq2.5$\,mm) is scored by rain/no-rain accuracy. All scores are
-computed in physical units at the SJCET node, separately for each lead day.
-
-Every stage-3 GNN and XGBoost configuration is trained with three seeds, also at
-full data, and is reported as the mean and standard deviation over seeds.
-Differences between two models are tested on the per-day squared error averaged
-over seeds, with two tests. The first is a paired moving-block bootstrap
-(blocks of seven consecutive issue days, 5{,}000 resamples), which gives a 95\%
-interval for the RMSE difference while respecting the autocorrelation of
-day-to-day errors. The second is a Diebold--Mariano test with a Newey--West
-variance (lag 6) and the Harvey small-sample correction. A difference is called
-significant only when the bootstrap interval excludes zero.
+Positive $\mathrm{SS}_r$ beats the reference. We also record bias, $R^2$, and
+rainy-day accuracy ($\geq2.5$\,mm). All Stage-3 GNNs and XGBoost runs use
+three random seeds (including at 100\% data) and are reported as mean and
+standard deviation. For significance testing, we average per-day squared errors
+over the three seeds and run a paired moving-block bootstrap (5{,}000 resamples
+of 7-day issue blocks, 95\% CI on RMSE difference) plus a Diebold--Mariano test
+with Newey--West variance (lag~6) and the Harvey small-sample correction. We
+call a difference significant only when the bootstrap interval excludes zero.

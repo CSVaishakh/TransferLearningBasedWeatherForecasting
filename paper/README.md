@@ -5,6 +5,8 @@
 A draft conference paper in `IEEEtran` format. The built version is [paper.pdf](paper.pdf). It has the current,
 cross-validated three-seed results; the [Phase 1 report](../Report/README.md) has older ones.
 
+Writing guide with all project details, results and what may be claimed: [PAPER_GUIDE.md](PAPER_GUIDE.md).
+
 ## Build
 
 ```bash

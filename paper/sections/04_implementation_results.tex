@@ -2,153 +2,149 @@
 
 \subsection{Implementation}
 
-The pipeline is written in Python. The model uses PyTorch and PyTorch
-Geometric~\cite{fey2019pyg} with AdamW and a one-cycle schedule
-(Table~\ref{tab:t3}), and all training ran on a CPU. Forecasts, metrics and the
-digitized register are written to disk and served by a FastAPI backend to a
-React web application, which shows a live six-day forecast, a replay mode that
-compares any 2015--2016 forecast with the register, the digitized record, and
-the model comparison. For the live forecast, recent NASA POWER and GSOD data for
-SJCET's four-hop neighbourhood are fetched and the default model is run; because
-NASA POWER publishes about three days late, today is usually lead day 4, which
-is why the horizon is six days. The Phase~1 evaluation was re-run on a second machine
-and reproduced every score to two decimal places, and retraining the main
-stage-3 model of that phase from the stage-2 checkpoint matched the original log at every
-epoch.
+All training ran on CPU in Python with PyTorch and PyTorch
+Geometric~\cite{fey2019pyg}, using AdamW and a one-cycle learning-rate schedule
+(Table~\ref{tab:t3}). Predictions, metrics, and the digitized CSV are stored on
+disk and served through FastAPI to a React web app. The app shows a live
+six-day forecast, the register entries, model comparisons, and a 2015--2016
+replay. Live runs download recent NASA POWER and GSOD data for SJCET's
+four-hop subgraph and execute the default checkpoint. Because NASA POWER trails
+real time by about three days, today usually falls at lead day~4, which is why
+we use a six-day horizon. To check reproducibility, we re-ran the Phase~1
+evaluation on a second machine and got the same scores to two decimal places;
+retraining that phase's Stage-3 model from the Stage-2 checkpoint also matched
+its original log at every epoch.
 
 \subsection{Digitized Record and Graph}
 
-The register yields 1{,}549 observed days out of 2{,}376 calendar days (65\%),
-with weekends and holidays accounting for most gaps. Of these, 1{,}095 are
-flagged \emph{ok} and 454 \emph{suspect}, mostly because of a monthly rainfall
-mismatch that casts doubt on the rain values rather than the temperatures.
-Fifty-nine of the 78 months agree with the written totals to within 0.1\,cm, and
-for six of the mismatched months a zoomed re-read confirmed the transcription,
-so the discrepancy is the observer's arithmetic. The graph has 1{,}069 nodes and
-8{,}884 edges and provides 8{,}754 training days for stages 1 and 2, against
-1{,}194 candidate days at SJCET for
-stage~3.
+Between July~2010 and December~2016 (2{,}376 calendar days), the register has
+1{,}549 observed days (65\% coverage). Most gaps fall on weekends and holidays.
+Of those rows, 1{,}095 pass every check (\emph{ok}) and 454 are marked
+\emph{suspect}, mostly because of monthly rainfall sum mismatches that affect
+rain rather than temperature. Out of 78 monthly sheets, 59 match the written
+monthly rainfall total within 0.1\,cm. We zoomed in on six mismatching months
+and found that our typed digits matched the scan, so the discrepancies came
+from arithmetic mistakes by the observers. The full graph has 1{,}069 nodes and
+8{,}884 edges. Stages~1 and~2 have 8{,}754 training days, while Stage~3 has
+1{,}194 candidate training days at SJCET before filtering.
 
-During training, stage~1, continued for four epochs at the six-day horizon from
-a one-day-horizon model, lowered its validation loss from 0.357 to 0.344, and
-stage~2 from 0.385 to 0.379. Stage~3 is trained for the number of epochs chosen
-by cross-validation (Section~\ref{sec:cv}).
+Warm-starting Stage~1 from a one-day-horizon checkpoint and running four more
+epochs at the six-day horizon reduced validation loss from 0.357 to 0.344.
+Stage~2 dropped it from 0.385 to 0.379. Stage~3 used the fixed epoch counts
+chosen by cross-validation (Section~\ref{sec:cv}).
 
 \subsection{Forecast Skill}
 
-Table~\ref{tab:t4} compares all models on the 2015--2016 test period,
-Table~\ref{tab:t7} tests the main differences, and Fig.~\ref{fig:f4} shows the
-error at every lead day on the common days.
+Tables~\ref{tab:t4} and~\ref{tab:t7} list the 2015--2016 test scores and paired
+significance tests. Fig.~\ref{fig:f4} plots RMSE across lead days 1--6 on the
+common subset.
 
-\emph{Pretraining delivers a large and significant gain.} Averaged over three
-seeds, the region $\to$ SJCET model forecasts next-day maximum and minimum
-temperature with an RMSE of $1.45\pm0.03$ and $1.15\pm0.05$\,\degree C, and the
-region $\to$ stations $\to$ SJCET model with $1.49\pm0.06$ and
-$1.16\pm0.08$\,\degree C. The same network trained on SJCET alone scores
-$2.18\pm0.16$ and $2.01\pm0.43$\,\degree C. Pretraining therefore lowers the
-day-1 error by 32--34\% for maximum and 42--43\% for minimum temperature, the
-difference is significant at all six lead days (Table~\ref{tab:t7} shows days 1
-and~6), and the pretrained runs vary far less between seeds than the scratch
-runs.
+Pretraining gave a large and consistent gain over training from scratch. With
+three seeds averaged, the region $\to$ SJCET model (1$\to$3) reached day-1
+RMSEs of $1.45\pm0.03$\,\degree C ($T_{\max}$) and $1.15\pm0.05$\,\degree C
+($T_{\min}$). The three-stage model (1$\to$2$\to$3) gave
+$1.49\pm0.06$\,\degree C and $1.16\pm0.08$\,\degree C. Trained from random
+weights on SJCET alone, the same network scored $2.18\pm0.16$\,\degree C and
+$2.01\pm0.43$\,\degree C. That is a 32--34\% cut in $T_{\max}$ error and a
+42--43\% cut in $T_{\min}$ error. On the paired block bootstrap, both
+pretrained models beat scratch significantly at all six lead days (days~1 and~6
+are in Table~\ref{tab:t7}). Seed-to-seed variance also shrank sharply.
 
-\emph{Fine-tuning on the register is essential, and its length matters.} The
-reanalysis at the campus is about 3.9\,\degree C colder than the register's
-maximum, so models that never see SJCET score 3.4--3.5\,\degree C. Stage~3
-removes this offset for maximum temperature and leaves $+0.3$\,\degree C in
-minimum temperature. With early stopping on 2014 instead, the two pretrained
-models scored $1.47\pm0.04$ and $1.52\pm0.08$\,\degree C for maximum and
-$1.30\pm0.17$ and $1.38\pm0.26$\,\degree C for minimum temperature, with a warm
-bias of $+0.6$ to $+0.7$\,\degree C in the latter: two of the three seeds stopped
-after one epoch, before the warm bias of the pretrained network
-($+1.8$\,\degree C before fine-tuning) had been unlearned.
-Cross-validation thus mainly improves minimum temperature and the agreement
-between seeds.
+Fine-tuning on SJCET is still required. Nearest-node reanalysis reads roughly
+3.9\,\degree C lower than campus $T_{\max}$, so running the pretrained models
+without Stage~3 gave RMSEs of 3.4--3.5\,\degree C. Stage~3 removes the $T_{\max}$
+bias and lowers the $T_{\min}$ bias to about $+0.3$\,\degree C. How Stage~3 is
+stopped mattered as well. Early stopping on 2014 produced similar $T_{\max}$
+errors ($1.47\pm0.04$ and $1.52\pm0.08$\,\degree C), but $T_{\min}$ worsened to
+$1.30\pm0.17$ and $1.38\pm0.26$\,\degree C with a $+0.6$ to $+0.7$\,\degree C
+warm bias. In two of three seeds, 2014 early stopping quit after one epoch,
+before the pretrained $+1.8$\,\degree C bias had gone away. Cross-validation
+fixed most of that bias and reduced seed spread on $T_{\min}$.
 
-\emph{Against the baselines, the GNN matches XGBoost but does not beat it.} On
-all test days the pretrained GNNs and XGBoost are statistically
-indistinguishable for both temperatures at every lead day. At day~1 XGBoost has
-the lower minimum-temperature error (1.04 against 1.15--1.16\,\degree C), a
-difference that just misses significance. Both beat climatology clearly on
-maximum temperature ($\mathrm{SS}_{\text{clim}}=+0.40$ to $+0.43$). On minimum
-temperature the GNNs are slightly better than climatology at day~1
-($\mathrm{SS}_{\text{clim}}=+0.13$), but not significantly at any lead day.
+On all test days, the pretrained GNNs did not beat XGBoost. Differences between
+the fine-tuned GNNs and XGBoost stay inside the 95\% bootstrap interval at
+every lead day for both temperatures. At day~1, XGBoost actually has the lower
+mean RMSE on $T_{\min}$ (1.04 versus 1.15--1.16\,\degree C), though the
+interval just includes zero. Both GNNs and XGBoost beat climatology clearly on
+$T_{\max}$ ($\mathrm{SS}_{\text{clim}}=+0.40$ to $+0.43$). On $T_{\min}$ at
+day~1, the GNNs are only slightly ahead of climatology
+($\mathrm{SS}_{\text{clim}}=+0.13$), and the difference is not significant.
 
-\emph{Persistence is the strongest day-1 forecast.} On the common days it scores
-1.12 and 0.90\,\degree C, better than every model and significantly better than
-the GNNs, because the register stores whole degrees and its readings repeat. Its
-advantage fades with lead time: the pretrained GNNs are level with it from
-day~4, and at days 5 and~6 the bootstrap interval favours the region $\to$ SJCET
-model for maximum temperature, although the Diebold--Mariano test at day~6 does
-not reach the 5\% level ($p=0.06$). Last-reading persistence, defined on almost
-all test days, scores 1.20 and 0.93\,\degree C at day~1.
+On the common subset at day~1, persistence beats every trained model:
+1.12\,\degree C on $T_{\max}$ and 0.90\,\degree C on $T_{\min}$. Whole-degree
+rounding helps persistence here because consecutive days often repeat the same
+integer. Over longer leads that gap closes. By day~4 the pretrained GNNs match
+persistence, and on days~5 and~6 the bootstrap interval puts 1$\to$3 ahead on
+$T_{\max}$, though the day-6 Diebold--Mariano test sits just above 0.05
+($p=0.06$). Even last-reading persistence over nearly all test days still gets
+1.20\,\degree C and 0.93\,\degree C at day~1.
 
-\emph{The station stage does not help at full data.} Adding stage~2 makes the
-maximum-temperature forecast slightly worse (0.03--0.06\,\degree C, significant at
-five of six lead days) and leaves minimum temperature unchanged. With six
-stations, none closer than about 50\,km, its signal is weak.
-
-\emph{Rain is the weakest variable.} The fine-tuned GNNs call rain or no rain
-correctly on 62--63\% of days, below persistence (75\%) and the raw reanalysis
-(77\%), and their rainfall RMSE barely improves on climatology.
+Adding Stage~2 did not help when all local months were used. On full data,
+1$\to$2$\to$3 actually has slightly higher $T_{\max}$ RMSE than 1$\to$3 by
+0.03--0.06\,\degree C (significant on five of six lead days), and $T_{\min}$ is
+unchanged. Six NOAA stations, none closer than about 50\,km to Palai, do not
+add enough local signal once the campus archive is fully available. Rainfall
+was poor across the board: the fine-tuned GNNs got 62--63\% rainy-day accuracy,
+behind persistence (75\%) and raw reanalysis (77\%), and rain RMSE barely
+improved over climatology.
 
 \subsection{Effect of the Stuck Thermometer}
 
-All test readings are whole degrees, and 19\% of maximum-temperature and 45\% of
-minimum-temperature test days lie in runs of five or more identical consecutive
-readings. These runs favour persistence and inflate every model's apparent
-skill. On the \emph{clean} days without them, the day-1 RMSE rises for every
-model: to 1.52 and 1.27\,\degree C for the region $\to$ SJCET model, 1.57 and
-1.18\,\degree C for XGBoost, and 1.23 and 1.13\,\degree C for persistence. The
-conclusions do not rest on the stuck readings, but the absolute errors are optimistic by roughly 0.1--0.2\,\degree C.
+Between whole-degree logging and the stuck thermometer, 19\% of $T_{\max}$ test
+days and 45\% of $T_{\min}$ test days sit inside runs of five or more identical
+readings. Those flat stretches make persistence look stronger and lower raw
+RMSE for every model. On the \emph{clean} subset without those runs, day-1
+RMSEs all move up: 1$\to$3 rises to 1.52\,\degree C ($T_{\max}$) and
+1.27\,\degree C ($T_{\min}$), XGBoost to 1.57 and 1.18\,\degree C, and
+persistence to 1.23 and 1.13\,\degree C. Rankings stay the same, so the stuck
+runs shift absolute numbers down by about 0.1--0.2\,\degree C without changing
+which model leads.
 
 \subsection{Data Efficiency}
 
-Fig.~\ref{fig:f5} and Table~\ref{tab:t5} give the day-1 error when stage~3 sees
-10\%, 25\%, 50\% or 100\% of the SJCET training months, averaged over three
-seeds; the fraction is applied to whole months, and the baselines are given
-exactly the same months.
+To see how much local data is actually needed, we trained Stage~3 and every
+baseline on 10\%, 25\%, 50\%, or 100\% of SJCET's training months, sampled as
+whole months over three seeds (Fig.~\ref{fig:f5}, Table~\ref{tab:t5}).
 
-\emph{Little local data is needed for maximum temperature.} With 10\% of the
-months, the region $\to$ SJCET model reaches $1.79\pm0.12$\,\degree C and the
-region $\to$ stations $\to$ SJCET model $1.91\pm0.17$\,\degree C, against
-$2.34\pm0.31$\,\degree C for XGBoost and $2.35\pm0.13$\,\degree C for climatology.
-With 25\% both pretrained models reach 1.52\,\degree C, a level XGBoost (1.88)
-attains only with all of the data. The advantage has closed at 100\%. These
-differences between fractions are means over three seeds and were not tested for
-significance. The scratch network is unusable at 10\%: one of its seeds diverges
-($4.42\pm3.49$\,\degree C). Its early-stopped counterpart was better there
-($2.60\pm0.30$\,\degree C), still well behind the pretrained models.
+For $T_{\max}$, pretraining paid off most when data was scarce. At 10\% of the
+months, 1$\to$3 scored $1.79\pm0.12$\,\degree C and 1$\to$2$\to$3 scored
+$1.91\pm0.17$\,\degree C, compared with $2.34\pm0.31$\,\degree C for XGBoost and
+$2.35\pm0.13$\,\degree C for climatology. At 25\% data, both pretrained models
+reached 1.52\,\degree C; XGBoost was at 1.88\,\degree C there and only caught
+up at 100\% data (1.47\,\degree C). We did not run separate bootstrap tests on
+the reduced fractions, so those numbers are reported as three-seed means. The
+scratch GNN broke down at 10\% because one seed diverged
+($4.42\pm3.49$\,\degree C). Its earlier early-stopped run reached only
+$2.60\pm0.30$\,\degree C, well behind both pretrained models.
 
-\emph{For minimum temperature, pretraining only reaches the level of the simple
-baselines.} The region $\to$ SJCET model scores 1.26\,\degree C at 10\%, equal to
-climatology, and 1.15--1.17\,\degree C from 25\% onwards, where XGBoost improves from
-1.18 to 1.04\,\degree C. SJCET's minimum varies little from day to day, so there is
-little left for a larger model to explain.
+For $T_{\min}$, pretraining offered much less advantage. At 10\% data, 1$\to$3
+and climatology both scored 1.26\,\degree C. From 25\% onward, 1$\to$3 stayed
+around 1.15--1.17\,\degree C while XGBoost improved from 1.18 to
+1.04\,\degree C. Day-to-day $T_{\min}$ changes at SJCET are small, so simple
+baselines already do most of the work.
 
 \subsection{Live and Seasonal Performance}
 
-Because the register ends in 2016, a live forecast has no recent SJCET inputs.
-Table~\ref{tab:t6} scores the models with SJCET's own inputs hidden for the
-whole test period: the region $\to$ SJCET model loses about 0.6\,\degree C on
-maximum temperature (1.45 to 2.02\,\degree C at day~1) but nothing on
-minimum temperature (1.15 to 1.12\,\degree C). Without recent station readings it is
-therefore no better than climatology (1.92\,\degree C) for next-day maximum
-temperature. Temperature errors are smallest
-from June to December and largest in winter, while rain errors peak in the
-pre-monsoon season of isolated thunderstorms.
+Because our digitized register ends in December~2016, live forecasts have to
+run without recent SJCET readings as inputs. We simulated that on 2015--2016 by
+hiding SJCET's input history (Table~\ref{tab:t6}). Day-1 $T_{\max}$ RMSE for
+1$\to$3 jumped from 1.45 to 2.02\,\degree C, slightly worse than climatology
+(1.92\,\degree C). By contrast, $T_{\min}$ barely moved (1.15 to
+1.12\,\degree C). By season, temperature RMSE is lowest from June to December
+and highest in January--February. Rainfall error peaks in March--May, when
+short convective storms dominate.
 
 \subsection{Discussion}
 
-Pretraining on regional data is what makes a neural forecast possible at a
-station with only a few years of handwritten data: without it, the network is
-worse than climatology and varies widely between seeds. With it, the network
-reaches the accuracy of a gradient-boosting model, and has a lower mean error
-than it on maximum temperature when local data is scarce. It does not, however,
-beat simple statistical baselines on the low-variance minimum temperature, and it
-does not beat persistence one day ahead, because the register's whole-degree,
-often-repeated readings make that baseline unusually strong. The fine-tuning
-results carry a practical warning: with a short, drifting record, a single
-validation year can select a visibly worse model, and averaging the choice over
-several held-out years costs little. The results
-come from a few hundred weekday readings at one station, and every full-data comparison
-is reported with its seed spread and a significance test for this reason.
+For a station with only a few years of paper records, pretraining made the GNN
+usable. Trained from scratch, it lost to climatology and varied wildly between
+seeds. Pretrained on regional reanalysis, it matched XGBoost on full data and
+had lower mean $T_{\max}$ RMSE at 10--25\% of the training months. At the
+same time, the limits should be stated plainly: it adds little on low-variance
+$T_{\min}$, loses to day-1 persistence on whole-degree readings, and gets no
+boost from six distant NOAA stations once all SJCET months are present. The
+2014 validation split also points to a risk with short station archives.
+Stopping on one atypical year left a warm bias in $T_{\min}$, whereas averaging
+validation loss across four held-out years fixed it with little extra work.
+Because the test set covers only a few hundred weekday entries from one site,
+every full-data comparison relies on three seeds and block-bootstrap intervals.

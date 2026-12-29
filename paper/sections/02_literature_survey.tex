@@ -2,49 +2,49 @@
 
 \subsection{Rescue of Historical Weather Records}
 
-Hawkins \emph{et al.}~\cite{hawkins2023} transcribed early twentieth-century
-surface-pressure readings and assimilated them into the 20th Century
-Reanalysis; with the rescued data, the 1903 windstorm over Britain and Ireland
-ranks among the four strongest over land in England and Wales, which suggests that
-windstorm risk estimated from modern data alone may need revision. Their work establishes the scientific value of paper
-records but relies on volunteer transcription rather than an automated
-pipeline.
+Old paper weather logs stay useful long after they are filed away. Hawkins
+\emph{et al.}~\cite{hawkins2023} transcribed early twentieth-century surface
+pressure readings and fed them into the 20th Century Reanalysis. That work
+moved the 1903 storm over Britain and Ireland into the top four overland storms
+in the England and Wales record. Relying only on modern records would have
+underestimated the hazard, though the transcription itself depended on
+volunteers rather than automated tools.
 
-Automated rescue treats a register page as a table. Singh and
-Middleton~\cite{singh2026tsr} train a CascadeTabNet~\cite{prasad2020cascadetabnet}
-structure recogniser semi-supervised on historical logbooks, and in companion
-work~\cite{singh2025ocr} read the cells with a context-aware TrOCR whose output
-is corrected by a ByT5 model, reaching a character error rate of about 0.035
-on a dataset of about 594,000 annotated cells. TabStruct-Net
-V2~\cite{raja2025pixels} first decomposes a table image into cells and then
-associates them, assigning row and column spans, with a split-and-merge strategy
-for dense tables. Systems of this kind depend on large
-labelled corpora such as PubTables-1M~\cite{smock2022pubtables} and on GPU
-training; recognisers such as TrOCR~\cite{li2023trocr} are trained on text
-lines rather than isolated handwritten numerals in ruled cells. The present work
-therefore transcribes manually with automatic checks, and treats the result as
-a labelled set for future OCR.
+For automated digitization, most papers treat each page as a table. Singh and
+Middleton~\cite{singh2026tsr} find logbook table grids with a semi-supervised
+CascadeTabNet~\cite{prasad2020cascadetabnet} model. In a second
+paper~\cite{singh2025ocr}, they read the cells using a context-aware TrOCR
+model followed by ByT5 post-correction, getting a character error rate around
+0.035 over roughly 594{,}000 labelled cells. TabStruct-Net
+V2~\cite{raja2025pixels} takes a bottom-up route: it segments cell regions
+first and then uses a split-and-merge step to recover row and column spans in
+dense tables. These approaches need big labelled datasets like
+PubTables-1M~\cite{smock2022pubtables} and GPU training. Out of the box,
+recognizers such as TrOCR~\cite{li2023trocr} also expect lines of text rather
+than single handwritten digits inside ruled boxes. With only 78 pages and no
+GPU, manual entry backed by check scripts was more practical for us, and it
+gives us labelled data if we train OCR later.
 
 \subsection{Data-Driven Weather Forecasting}
 
-Pangu-Weather~\cite{bi2023pangu} trains a three-dimensional Earth-specific
-transformer on 39 years of ERA5 and outperforms the ECMWF high-resolution
-forecast on deterministic scores. GraphCast~\cite{lam2023graphcast} uses an
-encode--process--decode GNN on a multi-mesh and outperforms
-the same forecast on 90\% of 1,380 verification targets, and
-FuXi~\cite{chen2023fuxi} cascades three models for successive five-day windows
-to reach 15-day skill comparable to the ECMWF ensemble mean. All three are
-trained on global reanalysis at great computational cost and produce gridded
-rather than station forecasts.
+Global machine-learning models now compete directly with numerical weather
+prediction. Pangu-Weather~\cite{bi2023pangu} uses a 3D Earth-specific
+transformer trained on 39 years of ERA5 and beats the ECMWF high-resolution
+model on deterministic scores. GraphCast~\cite{lam2023graphcast} runs an
+encode--process--decode GNN on a multi-mesh and improves on that same baseline
+for 90\% of 1{,}380 targets. FuXi~\cite{chen2023fuxi} chains three transformer
+models covering five-day blocks to match the ECMWF ensemble mean out to 15
+days. None of these are meant for a single campus gauge: they need heavy
+compute on global reanalysis and produce gridded fields.
 
 \subsection{Transfer Learning for Weather}
 
-Pal and Dutta~\cite{pal2024transfer} survey transfer learning in weather
-prediction and identify data scarcity and distribution mismatch between source
-and target as problems it can address. The closest work to the present
-one is Bris~\cite{nipen2026bris}, a GNN on a stretched grid that is pretrained on
-43 years of global ERA5 and refined on 3.3 years of 2.5-km Nordic analyses, and
-outperforms the operational regional ensemble for 2-m temperature. Bris
-transfers from the globe to a region; this work transfers from a region to a
-single station whose record is shorter, sparser and noisier than any analysis.
-Table~\ref{tab:t1} summarises the positioning.
+Pal and Dutta~\cite{pal2024transfer} review transfer learning in meteorology
+and point to scarce target data and distribution shift as the main reasons to
+use it. The work closest to ours is Bris~\cite{nipen2026bris}, a stretched-grid
+GNN pretrained on 43 years of ERA5 and fine-tuned on 3.3 years of 2.5-km Nordic
+analyses. Bris outperforms the operational regional ensemble on 2-m
+temperature. Our setup goes one step smaller in scale: instead of global to
+regional grids, we transfer from regional reanalysis to a single station whose
+handwritten record is shorter, misses weekends, and has observer errors
+(Table~\ref{tab:t1}).
