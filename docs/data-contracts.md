@@ -30,7 +30,8 @@ One row per calendar day, 2010-07-01 to 2022-06-30 (4,383 rows), including days 
 
 ## 2. `digitization/work/transcripts/mNN.csv`: the hand transcripts
 
-One file per PDF page. The first line is metadata, then a CSV with rain in **cm**, exactly as written:
+One file per PDF page (v1, 2010–2016). `transcripts_v2/mYYYYMM.csv`, which the pipeline reads, has one file per month
+to June 2022 in the same format. The first line is metadata, then a CSV with rain in **cm**, exactly as written:
 
 ```
 # source=July2010-Dec2016.pdf#79 year=2010 month=7 columns=date|time|rain|dry|wet|min|max|remarks written_total_cm=

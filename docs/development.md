@@ -32,7 +32,7 @@ There are no automated tests. Do the check that matches the change:
 
 | Changed | Check |
 |---|---|
-| Transcripts, `assemble.py` | `check_transcripts.py`, then `assemble.py`: still 100/143 months match their totals unless you corrected one |
+| Transcripts, `assemble.py` | `check_transcripts.py`, then `assemble.py`: still 40 page mismatches and 112/143 matching months, unless you corrected one |
 | `build_dataset.py` | Prints 1,069 nodes, 8,884 edges and SJCET's observed days per variable. It overwrites `processed/`, so keep a copy |
 | `wx.py`, `predict.py` | `uv run python predict.py 2015-07-10` equals `outputs/forecasts/2015-07-10.json` |
 | `train.py` | One short run under a throwaway ID starting with `_` (`export.py` ignores those): `train.py --stage 3 --run-id _try --epochs 1 --init outputs/runs/s12/best.pt` |

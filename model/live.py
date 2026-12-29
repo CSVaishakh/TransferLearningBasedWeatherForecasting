@@ -161,7 +161,7 @@ def main():
                   "rain_expected": bool(pr >= 0.5)} for d, (f, pr) in enumerate(zip(phys, prob))],
         "recent": recent,
         "inputs": {"reanalysis_nodes": int(len(power_idx)), "noaa_stations": stations,
-                   "sjcet_register": "no readings after 2016-12-31",
+                   "sjcet_register": "no readings after 2022-06-30",
                    "sjcet_climatology": clim_fill},
         "notes": (f"Issued from data through {issued} (NASA POWER publishes with a ~3-day lag). "
                   f"rain_prob = P(rain >= {RAIN_THR} mm). SJCET's own readings are not available for this period."),

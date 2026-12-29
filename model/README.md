@@ -71,7 +71,7 @@ checkpoints were trained, and what to rebuild after a change: [docs/reproducibil
 |---|---|---|
 | ERA5 from Copernicus CDS | **NASA POWER** daily point data (MERRA-2 based reanalysis) | CDS requests sat in the queue for over an hour without starting. POWER returns 36 years per point in ~4 s with no API key. `data/download_era5.py` still works if ERA5 is needed later. |
 | Kerala fine grid at 0.25° | 0.5° | POWER's native resolution |
-| SJCET as the stage-3 target | **SJCET** (digitized register, Jul 2010 – Dec 2016) | Earlier runs used the COCHIN NOAA station (`43353099999`) as a stand-in. Set `local.node_id` back to it in `config.yaml` to reproduce them. |
+| SJCET as the stage-3 target | **SJCET** (digitized register; the published models use Jul 2010 – Dec 2016) | Earlier runs used the COCHIN NOAA station (`43353099999`) as a stand-in. Set `local.node_id` back to it in `config.yaml` to reproduce them. |
 | Forecast 1–3 days ahead | **6 days** (`horizon` in `config.yaml`) | NASA POWER publishes ~3 days late, so 6 lead days are needed for a live forecast to reach today plus the next two days. |
 
 ## Graph
@@ -233,7 +233,7 @@ the one that was cut off. Append to the log with `>>` to keep the earlier part.
 3. Issues the forecast from the last complete day, so today is usually lead day 4.
 4. Writes `outputs/forecasts/live.json`, including the last 14 days of reanalysis at SJCET.
 
-The SJCET register has no readings after 2016, so SJCET's own inputs are empty and the live
+The SJCET register has no readings after June 2022, so SJCET's own inputs are empty and the live
 forecast relies on regional data. The model saw such gaps on every weekend and holiday during
 training. The Results page's "live-like test" scores the models under the same conditions.
 

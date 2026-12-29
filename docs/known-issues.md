@@ -1,10 +1,11 @@
 # Known issues and open work
 
-Reviewed 2026-12-23.
+Reviewed 2026-12-29.
 
 ## Risks
 
-- **The transcripts have no copy in git.** `digitization/work/transcripts/` is hand-made and ignored by `.gitignore`.
+- **The transcripts have no copy in git.** `digitization/work/transcripts_v2/` and `transcripts/` are hand-made and
+  ignored by `.gitignore`.
   Losing the laptop loses the digitization. See [what to back up](reproducibility.md#back-up-what-cannot-be-rebuilt).
 - **No automated tests or CI.** Checks are manual ([list](development.md#checking-a-change)).
 
@@ -17,15 +18,17 @@ Reviewed 2026-12-23.
   days are in runs of five or more equal readings. This flatters persistence.
 - **Rain is weakly predictable** at a single gauge (62–63% rain/no-rain accuracy on day 1).
 - **Humidity at SJCET is unreliable**, because the register has no true daily mean temperature.
-- **Live forecasts are weaker than the headline scores.** With no SJCET readings after 2016, day-1 Tmax error for 1→3
+- **Live forecasts are weaker than the headline scores.** With no recent SJCET readings (the register ends in June 2022), day-1 Tmax error for 1→3
   rises from 1.45 to 2.02 °C. NOAA stations often have no recent data either.
 
 ## Data
 
-- **Phone photos (289) are not transcribed.** They cover January 2017 onwards.
-- **19 of 78 months** do not match the written rain total; their rain values are marked `suspect` and not used in training.
-- **November and December 2012** have no daily entries.
-- **No second reader** has checked a sample of the transcripts, so the error rate is unknown.
+- **The published models use only 2010–2016.** The register now runs to June 2022, but `model/processed/` and the
+  checkpoints were made from the first version ([details](sjcet-gaps.md#using-v2-in-the-model)).
+- **30 of 143 months** do not match the written rain total (19 of 78 in the first version); their rain values are marked `suspect` and not used in training.
+- **November and December 2012 and February 2018** have no daily entries, and the Covid-19 closures leave long gaps
+  ([list](sjcet-gaps.md#what-is-in-the-pages)).
+- **2017–2022 was read only once**, so its error rate is unknown. 2010–2016 was read twice, with 99.5% agreement.
 
 ## Code
 

@@ -7,8 +7,8 @@ Status: **plan only, nothing built.** Written 2026-12-23. Budget limit: **₹20,
 Build a solar-powered station at SJCET that records weather every minute without anyone present, show it on a
 live dashboard, and compare each forecast with what actually happened.
 
-**Why it matters to the model.** The register is digitized only to 2016, so live forecasts run without any SJCET
-readings. In our own tests this costs a lot on maximum temperature:
+**Why it matters to the model.** The digitized register ends in June 2022, so live forecasts run without any recent
+SJCET readings. In our own tests this costs a lot on maximum temperature:
 
 | 1→2→3 model, test 2015–2016 | Tmax RMSE with SJCET readings | without | Tmin with | without |
 |---|---|---|---|---|

@@ -125,10 +125,11 @@ Raw POWER is far too cool for Tmax at Palai, so it cannot be used directly.
 
 ## Using v2 in the model
 
-`load_sjcet` reads v2, but only the dates inside the dataset's range (to 2016) are used, and `model/processed/` has
-not been rebuilt. The splits (train 1990–2013, validation 2014, test 2015–2016) are the same in every stage, and the
-checkpoints depend on them. 2017–2022 could become a second, later test period with no retraining. That would need a
-dataset rebuilt to 2022. It is a decision for the team, not a fix.
+`load_sjcet` reads v2, but `model/processed/`, which the published models use, was built from v1 and has not been
+rebuilt. `model/processed_v2/` holds a dataset built from v2, for the
+[improvement experiments](../model/README.md#improvement-experiments-register-v2) only. The splits (train 1990–2013, validation 2014, test 2015–2016) are the same in every stage, and the
+checkpoints depend on them. Those experiments use January 2021 – June 2022 as a second, later test period.
+Moving the published results to v2 is a decision for the team, not a fix.
 
 ## Still open
 

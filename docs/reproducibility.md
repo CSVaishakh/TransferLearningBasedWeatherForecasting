@@ -8,7 +8,7 @@
 | Make a replay forecast | `model/processed/`, `model/outputs/runs/<run>/` |
 | Make a live forecast | The same, plus internet |
 | Rerun stage 3 and all scores | `model/processed/`, `model/outputs/runs/{s1,s12}/` |
-| Rebuild everything | Internet and `digitization/work/{transcripts/,monthly_totals.csv}` |
+| Rebuild everything | Internet and `digitization/work/{transcripts_v2/,monthly_totals.csv}` |
 
 None of these are in git. The quickest way to set up a second machine is to copy `data/`, `model/processed/` and
 `model/outputs/` from one that has them.
@@ -17,7 +17,8 @@ None of these are in git. The quickest way to set up a second machine is to copy
 
 | Path | Size | Why it is irreplaceable |
 |---|---|---|
-| `digitization/work/transcripts/` | 320 KB | 79 pages typed by hand |
+| `digitization/work/transcripts_v2/` | 580 KB | 143 months typed by hand (July 2010 – June 2022) |
+| `digitization/work/transcripts/` | 320 KB | The first transcription, 79 pages (2010–2016); the published models use it |
 | `digitization/work/monthly_totals.csv` | 4 KB | Read by hand from the summary pages |
 | `digitization/eval/sample_cells/` | small | 150 hand-labelled OCR test cells |
 | `About/` | | Original scans and phone photos. **Not present on every machine**: check where your copy is |
@@ -31,7 +32,7 @@ Everything else can be downloaded or recomputed.
 # 1. Register
 cd digitization && uv sync
 uv run python check_transcripts.py
-uv run python assemble.py                 # expect 59/78 months matching, 1,549 observed days
+uv run python assemble.py                 # expect 112/143 months matching, 2,674 observed days
 
 # 2. Regional data
 cd ../model && uv sync

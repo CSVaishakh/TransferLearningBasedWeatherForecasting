@@ -202,7 +202,7 @@ The digitized register.
   **lead day** (1–6). The charts below follow these choices.
 - **Error vs lead time:** how the error grows from day 1 to day 6, for each model and baseline.
 - **Live-like test:** the same comparison with SJCET's own readings hidden, as in the live
-  forecast (the register stops in 2016).
+  forecast (the register stops in June 2022).
 - **Error vs amount of SJCET data:** error when stage 3 sees 10%, 25%, 50% or 100% of the SJCET
   training months. This is the main transfer-learning experiment.
 - **All models:** table of RMSE, bias and rain/no-rain accuracy, averaged over the training seeds; the best value per column is green.
@@ -217,7 +217,7 @@ The pipeline from paper register to forecast, and the data sources used.
 ### Review Tool (team tool)
 
 Meant for checking OCR'd register cells against their images. It shows an empty state for now:
-the 2010–2016 register was transcribed by hand, so there are no OCR'd cells (`cells.csv`) yet.
+the register was transcribed by hand, so there are no OCR'd cells (`cells.csv`) yet.
 
 ---
 
@@ -254,7 +254,7 @@ What must be backed up, and how the current checkpoints were trained:
 
 | Source | What | Used for |
 |---|---|---|
-| SJCET weather register | Daily dry/wet bulb, max/min, rainfall, Jul 2010 – Dec 2016 (digitized) | Stage-3 target, History page |
+| SJCET weather register | Daily dry/wet bulb, max/min, rainfall, Jul 2010 – Jun 2022 (digitized) | Stage-3 target (2010–2016), History page |
 | [NASA POWER](https://power.larc.nasa.gov/) | Daily MERRA-2 based reanalysis 1990–2025, 1° over India, 0.5° over Kerala | Stage-1 pretraining, live inputs |
 | [NOAA GSOD](https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ncdc:C00516) | Daily station summaries: Bangalore, Coimbatore, Mangalore, Thiruvananthapuram, Kozhikode, Cochin | Stage-2 pretraining, live inputs |
 
@@ -267,8 +267,8 @@ is kept in case it is needed later.
 
 The main points; the full list is in [docs/known-issues.md](docs/known-issues.md).
 
-- **Phone photos from 2017 onwards are not transcribed yet**, so the register (and the model's
-  SJCET training data) ends in December 2016. The live forecast relies on regional data only.
+- **The digitized register ends in June 2022**, so the live forecast relies on regional data only. The
+  published models were trained and tested on its 2010–2016 part.
 - **OCR is not in use.** Zero-shot TrOCR read only about 33% of cells exactly, and there was no
   GPU to fine-tune it. The hand transcriptions can serve as training labels later.
 - **Persistence is hard to beat on temperature.** The register stores whole degrees and the max

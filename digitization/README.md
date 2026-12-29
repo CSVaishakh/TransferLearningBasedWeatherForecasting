@@ -1,7 +1,7 @@
 # Digitization: paper register → `sjcet_daily_v2.csv`
 
-Turns the scanned SJCET weather register into one checked CSV with a row per day. The July 2010 – December 2016
-pages were **typed by hand**; the OCR tools here are experiments and not part of the pipeline.
+Turns the scanned and photographed SJCET weather register into one checked CSV with a row per day. The July 2010 –
+June 2022 pages were **typed by hand**; the OCR tools here are experiments and not part of the pipeline.
 
 Decisions, oddities in the register and coverage per year are in [NOTES.md](NOTES.md).
 File formats are in [docs/data-contracts.md](../docs/data-contracts.md).
@@ -19,8 +19,8 @@ uv run python fill_gaps.py                  # optional: the gap-filled copy
 Version 2 (July 2010 – June 2022, the file everything reads) and its gap filling: [docs/sjcet-gaps.md](../docs/sjcet-gaps.md).
 
 `check_transcripts.py` checks that every day of the month is present, values are in range, wet ≤ dry, min < max, and
-rain adds up to the total written on the page. `assemble.py` compares rain with `monthly_totals.csv`, which covers
-all months, so the two report different mismatch counts (13 pages and 19 months).
+rain adds up to the total written on the page. `assemble.py` compares rain with `monthly_totals.csv` first and
+uses the page's total only where that has none, so the two report different mismatch counts (40 pages and 30 months).
 
 ## Files
 
@@ -38,7 +38,7 @@ Not in git:
 
 | Path | Contents |
 |---|---|
-| `work/transcripts/mNN.csv` | **The hand transcripts. No script can recreate them; keep a backup** |
+| `work/transcripts/mNN.csv` | **The first hand transcripts, 2010–2016 (v1). No script can recreate them; keep a backup** |
 | `work/transcripts_v2/mYYYYMM.csv` | **Hand transcripts of 2010-07 – 2022-06 (v2; 2010–2016 read a second time). Also irreplaceable** |
 | `work/monthly_totals.csv` | Written monthly totals, read by hand |
 | `work/scan/`, `work/sum/` | Page images of the register and the summary pages |
@@ -48,7 +48,7 @@ Not in git:
 ## Adding more pages
 
 1. Render or photograph the page and rotate it upright.
-2. Create `work/transcripts/<page-id>.csv`, starting with `m`, in the
+2. Create `work/transcripts_v2/mYYYYMM.csv` in the
    [transcript format](../docs/data-contracts.md#2-digitizationworktranscriptsmnncsv-the-hand-transcripts).
    Type values exactly as written, with rain in cm. Leave unread cells empty and put doubts in `remarks`.
 3. Add the month's written total to `work/monthly_totals.csv`.

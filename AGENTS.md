@@ -115,6 +115,6 @@ Test 2015–2016, day 1, all SJCET training months, mean of 3 seeds (RMSE in °C
 
 ## State of the project
 
-Done: 2010–2016 register, 3-stage model, 3-seed ablation with significance tests, app, Phase 1 report, paper draft.
-Open: 289 phone photos (2017 onwards) are not transcribed, OCR is unusable zero-shot (about 33–35% exact), and
-the Review Tool page is a placeholder. Full list: [docs/known-issues.md](docs/known-issues.md).
+Done: register for July 2010 – June 2022, 3-stage model, 3-seed ablation with significance tests, app, Phase 1 report, paper draft.
+Open: the published models still use the 2010–2016 register (2017–2022 is used only in the `outputs_v2/` experiments),
+OCR is unusable zero-shot (about 33–35% exact), and the Review Tool page is a placeholder. Full list: [docs/known-issues.md](docs/known-issues.md).

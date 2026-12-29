@@ -90,7 +90,7 @@ Routes live in [api/routes/](api/routes/).
 | Forecast | [Forecast.tsx](web/src/pages/Forecast.tsx) | **Live:** today + next two days from the latest data, with a refresh button. **Replay:** pick an issue date in 2015–2016 and a model, and compare the 6-day forecast with the register. Network map in both modes. |
 | History | [History.tsx](web/src/pages/History.tsx) | Coverage heatmap, daily readings (suspect values hollow) with a year range and variable toggles, monthly/annual rainfall, annual temperature means, CSV download. |
 | Results | [Results.tsx](web/src/pages/Results.tsx) | Error vs lead time, live-like test (SJCET inputs hidden), error vs amount of SJCET data, model table, forecast vs observed, error by season. Variable and lead-day pickers at the top. |
-| Review Tool | [Review.tsx](web/src/pages/Review.tsx) | Empty state until OCR'd cells exist. The 2010–2016 register was transcribed by hand. |
+| Review Tool | [Review.tsx](web/src/pages/Review.tsx) | Empty state until OCR'd cells exist. The register was transcribed by hand. |
 | About | [About.tsx](web/src/pages/About.tsx) | Pipeline, model, data sources and team. |
 
 Step-by-step instructions for using each page are in the [root README](../README.md#using-the-app).
